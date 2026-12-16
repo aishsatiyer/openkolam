@@ -1,0 +1,100 @@
+import { KolamView } from "./kolam-render.js";
+import { loadLibrary, modelFor, pad3 } from "./lib-data.js";
+import { KOLAM, mountWordmark, getLevel } from "./theme.js";
+import { levelDots } from "./difficulty.js";
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const SYM = { c4: "Turning", d2: "Mirror", c2: "Half-turn", none: "Free" };
+
+mountWordmark();
+
+const filter = { size: "all", sym: "all", lv: "all" };
+let list = [];
+
+function apply() {
+  let shown = 0;
+  for (const a of $$(".grid a")) {
+    const k = list[+a.dataset.i];
+    const ok = (filter.size === "all" || (filter.size === "easy" ? !!k.easy : filter.size === "diamond" ? !!k.shape : !k.easy && !k.shape && String(k.n) === filter.size)) && (filter.sym === "all" || k.sym === filter.sym) && (filter.lv === "all" || String(k.lv) === filter.lv);
+    a.hidden = !ok;
+    if (ok) shown++;
+  }
+  for (const s of $$("#groups section")) s.hidden = !$$("a:not([hidden])", s).length;
+  $("#shown").textContent = shown === list.length ? `${shown} kolams` : `${shown} of ${list.length}`;
+}
+for (const b of $$("#f-lv [data-v]")) if (b.dataset.v !== "all") b.innerHTML = levelDots(+b.dataset.v);
+const closeMenus = (except) => { for (const m of $$(".menu")) if (m !== except) { m.hidden = true; m.previousElementSibling.setAttribute("aria-expanded", "false"); } };
+const showChoice = (menu) => { const on = $(":scope > .pill.on", menu); menu.previousElementSibling.querySelector(".v").innerHTML = on.innerHTML; };
+for (const [id, key] of [["#f-size", "size"], ["#f-lv", "lv"], ["#f-sym", "sym"]]) {
+  const menu = $(id), btn = menu.previousElementSibling;
+  showChoice(menu);
+  btn.addEventListener("click", () => { const open = menu.hidden; closeMenus(); menu.hidden = !open; btn.setAttribute("aria-expanded", String(open)); });
+  menu.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-v]");
+    if (!b) return;
+    filter[key] = b.dataset.v;
+    for (const x of $$(`${id} button`)) x.classList.toggle("on", x === b);
+    showChoice(menu); closeMenus(); btn.focus();
+    apply();
+  });
+}
+document.addEventListener("click", (e) => { if (!e.target.closest(".dd")) closeMenus(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenus(); });
+
+// Plain by default; Decorate dresses every kolam, each in its own way.
+let decorate = false;
+// Small kolams get more room round them, so a single dot does not fill the whole card.
+const padFor = (k) => (decorate ? 2 : 0.9) + Math.max(0, 3 - Math.max(k.w ?? k.n, k.h ?? k.n)) * 0.9;
+
+function build(data) {
+  list = data;
+  const total = $("#total"); if (total) total.textContent = list.length;
+  const drawIO = new IntersectionObserver((es) => {
+    for (const e of es) {
+      if (!e.isIntersecting) continue;
+      drawIO.unobserve(e.target);
+      const k = list[+e.target.dataset.i];
+      const v = new KolamView($(".art", e.target), { ...KOLAM, ornament: decorate, texture: false, stroke: 0.14, dotR: 0.17, pad: padFor(k), label: `Kolam Nº ${k.id}` });
+      v.setModel(modelFor(k));
+      e.target._view = v;
+    }
+  }, { rootMargin: "400px 0px" });
+
+  $("#decor").addEventListener("click", (ev) => {
+    decorate = !decorate;
+    ev.currentTarget.setAttribute("aria-pressed", String(decorate));
+    for (const a of $$("[data-i]")) if (a._view) { a._view.opts.ornament = decorate; a._view.opts.pad = padFor(list[+a.dataset.i]); a._view.setModel(a._view.model); }
+  });
+
+  const host = $("#groups");
+  // The easiest first: every one-line kolam on up to six dots. Then the square grids.
+  const groups = [["First kolams", list.filter((k) => k.easy), "all "]];
+  const rowsOf = (n) => { const r = (n - 1) / 2; return Array.from({ length: n }, (_, j) => 2 * (r - Math.abs(j - r)) + 1).join("·"); };
+  for (const n of [...new Set(list.filter((k) => k.shape).map((k) => k.n))]) groups.push([rowsOf(n), list.filter((k) => k.shape && k.n === n), n <= 5 ? "all " : "four-fold, all "]);
+  for (const n of [...new Set(list.filter((k) => !k.easy && !k.shape).map((k) => k.n))]) groups.push([`${n} × ${n}`, list.filter((k) => !k.easy && !k.shape && k.n === n), n === 3 ? "all " : ""]);
+  for (const [title, items, all] of groups) {
+    const sec = document.createElement("section");
+    sec.innerHTML = `<h2>${title}<span>${all}${items.length}</span></h2><div class="grid"></div>`;
+    const grid = $(".grid", sec);
+    for (const k of items) {
+      const a = document.createElement("a");
+      a.href = `index.html#k-${k.id}`;
+      a.dataset.i = list.indexOf(k);
+      a.setAttribute("aria-label", `Nº ${k.id}, ${k.shape ? "diamond of " + k.n + " rows" : `${k.w ?? k.n} by ${k.h ?? k.n} dots`}, level ${k.lv} of 5, ${SYM[k.sym]}. Open in the studio.`);
+      a.innerHTML = `<div class="art"></div><div class="cap"><b>Nº ${pad3(k.id)}</b><span class="meta">${levelDots(k.lv)}<span>${k.loops ? k.loops + " loops" : SYM[k.sym]}</span></span></div>`;
+      a.addEventListener("mouseenter", () => a._view?.play(Math.min(3.2, 0.9 + k.n * 0.25)));
+      grid.append(a);
+      drawIO.observe(a);
+    }
+    sec.dataset.group = title;
+    host.append(sec);
+  }
+  apply();
+  // Open where the visitor's level begins: a few kolams drawn, the diamonds; many, the big grids.
+  const at = { some: "1·3·5·3·1", many: "7 × 7" }[getLevel()];
+  const sec = at && !location.hash && host.querySelector(`[data-group="${at}"]`);
+  if (sec) scrollTo({ top: sec.getBoundingClientRect().top + scrollY - 110 });
+}
+
+loadLibrary().then(build).catch(() => ($("#shown").textContent = "The library could not load."));

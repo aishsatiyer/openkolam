@@ -1,0 +1,14 @@
+{
+  "name": "OpenKolam",
+  "short_name": "OpenKolam",
+  "description": "A free, open kolam studio: draw, learn and explore kolams.",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#8a3220",
+  "theme_color": "#8a3220",
+  "icons": [
+    { "src": "img/mark.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "img/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

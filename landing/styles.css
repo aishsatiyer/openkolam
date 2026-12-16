@@ -1,0 +1,39 @@
+:root {
+  --rice: #f3ebdd;
+  --oxide: #8a3220;
+  --turmeric: #e9ab3a;
+  --sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --pad: clamp(20px, 4vw, 48px);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 14px/1.5 var(--sans); background: var(--oxide); color: var(--rice); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 1px solid currentColor; outline-offset: 4px; }
+
+.app { height: 100vh; height: 100svh; display: flex; flex-direction: column; }
+
+.brand { display: block; width: 120px; margin: var(--pad) var(--pad) 0; color: var(--rice); }
+.wm { display: block; width: 100%; height: auto; overflow: visible; }
+.wm-line path { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.wm-dots circle { transition: opacity 0.6s ease 1.6s; }
+[data-wordmark].pre .wm-line path { stroke-dashoffset: 1; }
+[data-wordmark].pre .wm-dots circle { opacity: 0; }
+[data-wordmark].draw .wm-line path { transition: stroke-dashoffset 2.4s cubic-bezier(0.6, 0.05, 0.25, 1); }
+
+.stage { flex: 1; min-height: 0; display: flex; padding: 0 12px; }
+.stage > div { flex: 1; min-height: 0; display: flex; }
+.kolam-svg { display: block; width: 100%; height: 100%; touch-action: manipulation; }
+
+.controls { display: flex; align-items: baseline; gap: 22px; padding: 0 var(--pad) var(--pad); }
+.controls button { opacity: 0.55; border-bottom: 1px solid transparent; transition: opacity 0.15s; }
+.controls button:hover { opacity: 1; }
+.controls button.on { opacity: 1; border-bottom-color: currentColor; }
+.sizes { display: flex; gap: 12px; }
+.status { margin-left: auto; opacity: 0.55; }
+.status.split { color: var(--turmeric); opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-wordmark] .wm-line path, [data-wordmark] .wm-dots circle { transition: none !important; }
+}

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenKolam library</title>
+<meta name="claude:search" content="The OpenKolam library: 185 single-line kolams drawn in white flour on red oxide, with brown decoration. Every single-line kolam on a 3 by 3 grid, and a sample up to 9 by 9. Filter by number of dots and symmetry, hover to watch one drawn, and open any of them in the studio.">
+<meta name="theme-color" content="#8a3220">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="img/icon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Madurai:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 var(--gut)}
+h1{font-weight:500;font-size:var(--t-h1);line-height:1.04;margin:var(--top) 0 12px;letter-spacing:-.01em}
+.intro{max-width:56ch;font-size:var(--t-lede);line-height:1.5;color:var(--soft);margin:0 0 24px}
+.top{display:flex;align-items:baseline;gap:6px 20px;flex-wrap:wrap;margin:var(--top) 0 18px}
+.top h1{margin:0 auto 0 0}
+#shown{color:var(--soft);font-size:15px}
+/* Filters: three dropdowns in a row; each button names its choice. */
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 8px}
+.dd{position:relative}
+.dd-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 16px;border:1px solid var(--rule);border-radius:10px;background:none;color:var(--flour);font:inherit;font-size:15px;cursor:pointer;transition:border-color .15s,background .15s}
+.dd-btn:hover,.dd-btn[aria-expanded=true]{border-color:color-mix(in srgb,var(--flour) 45%,transparent)}
+.dd-btn .k{color:var(--soft)}
+.dd-btn .v{display:inline-flex;align-items:center}
+.dd-btn .chev{color:var(--soft);transition:transform .15s}
+.dd-btn[aria-expanded=true] .chev{transform:rotate(180deg)}
+.menu{position:absolute;z-index:6;top:calc(100% + 6px);left:0;display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;min-width:100%;padding:6px;background:var(--deep);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.menu[hidden]{display:none}
+.menu .pill{display:flex;align-items:center;justify-content:flex-start;min-height:40px;padding:0 12px;border-radius:8px;white-space:nowrap;font-size:15px;text-align:left}
+.menu .pill:hover{background:color-mix(in srgb,var(--flour) 8%,transparent)}
+.menu .pill.on{color:var(--flour);background:color-mix(in srgb,var(--flour) 12%,transparent)}
+.menu .pill.on::after{display:none}
+#f-size{display:grid;grid-template-columns:repeat(4,minmax(44px,auto));width:max-content}
+#f-size .pill{justify-content:center}
+#f-size .pill:nth-child(-n+3){grid-column:span 4;justify-content:flex-start}
+#f-size[hidden]{display:none}
+.menu .lv{gap:4px}.menu .lv i,.dd-btn .lv i{width:6px;height:6px}
+.dd-btn .lv{gap:4px}
+section{margin:36px 0 8px}
+section[hidden]{display:none}
+h2{font-weight:500;font-size:var(--t-h2);line-height:1.25;margin:0 0 12px}
+h2 span{color:var(--soft);font-weight:400;font-size:16px;margin-left:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 16px}
+.grid a{display:block;text-decoration:none;border-radius:14px;padding:6px 6px 10px}
+.grid a:hover,.grid a:focus-visible{background:var(--brown)}
+.grid a[hidden]{display:none}
+.art{aspect-ratio:1}
+.cap{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:0 4px}
+.cap span{color:var(--soft)}
+.cap .meta{display:inline-flex;align-items:center;gap:10px}
+footer{padding:48px 0 36px;color:var(--soft)}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html" data-wordmark aria-label="OpenKolam"></a>
+  <nav aria-label="Main">
+    <a href="library.html" aria-current="page">Library</a>
+    <a href="index.html">Studio</a>
+    <a href="learn.html">Learn</a>
+    <a href="mathematics.html">Maths</a>
+    <a href="basics.html">Basics</a>
+    <a href="history.html">History</a>
+    <a href="blog.html">Blog</a>
+    <a href="about.html">About</a>
+    <a href="themes.html">Themes</a>
+    <a href="https://github.com/openkolam">Source</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="top"><h1>Library</h1><span id="shown" aria-live="polite"></span><button class="pill" id="decor" aria-pressed="false">Decorate</button></div>
+
+  <div class="filters" role="group" aria-label="Filter the library">
+    <div class="dd"><button class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="f-size"><span class="k">Dots</span><span class="v"></span><svg class="chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="group menu" id="f-size" hidden><button class="pill on" data-v="all">All</button><button class="pill" data-v="easy">First</button><button class="pill" data-v="diamond">Diamond</button><button class="pill" data-v="3">3</button><button class="pill" data-v="4">4</button><button class="pill" data-v="5">5</button><button class="pill" data-v="6">6</button><button class="pill" data-v="7">7</button><button class="pill" data-v="8">8</button><button class="pill" data-v="9">9</button></span></div>
+    <div class="dd"><button class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="f-lv"><span class="k">Level</span><span class="v"></span><svg class="chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="group menu" id="f-lv" hidden><button class="pill on" data-v="all">Any</button><button class="pill" data-v="1" aria-label="Level 1">1</button><button class="pill" data-v="2" aria-label="Level 2">2</button><button class="pill" data-v="3" aria-label="Level 3">3</button><button class="pill" data-v="4" aria-label="Level 4">4</button><button class="pill" data-v="5" aria-label="Level 5">5</button></span></div>
+    <div class="dd"><button class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="f-sym"><span class="k">Symmetry</span><span class="v"></span><svg class="chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="group menu" id="f-sym" hidden><button class="pill on" data-v="all">Any</button><button class="pill" data-v="c4">Turning</button><button class="pill" data-v="d2">Mirror</button><button class="pill" data-v="c2">Half-turn</button><button class="pill" data-v="none">Free</button></span></div>
+  </div>
+
+  <div id="groups"></div>
+  <footer>Every kolam here was checked by the engine: every dot inside the line.</footer>
+</main>
+
+<script type="module" src="js/library.js"></script>
+</body>
+</html>

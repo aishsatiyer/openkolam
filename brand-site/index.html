@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenKolam</title>
+<meta name="claude:search" content="OpenKolam, a free kolam studio. A white single-line kolam drawn in rice flour on a red oxide floor. Tap between dots to change the line, pick the size and symmetry, add petals and a centre flower if you like, learn to draw the kolam step by step, read its maths, or browse the library of 185 kolams.">
+<meta name="theme-color" content="#8a3220">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="img/icon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Madurai:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+html,body{height:100%}
+body{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+html[data-nav=rail] body{grid-template-rows:minmax(0,1fr) auto}
+main{position:relative;display:flex;flex-direction:column;min-height:0;padding:4px 16px 0}
+.ask{width:min(440px,calc(100% - 32px));padding:36px 32px 24px;border:0;border-radius:14px;background:var(--deep,#2b1712);color:var(--flour);text-align:center;box-shadow:0 24px 60px rgb(0 0 0 / .45)}
+.ask[open]{animation:ask .35s ease both}
+.ask::backdrop{background:rgb(0 0 0 / .5);animation:ask .35s ease both}
+@keyframes ask{from{opacity:0;transform:translateY(8px)}}
+.ask .q{margin:0;font-size:24px;line-height:1.25}
+.ask .sub{margin:10px 0 28px;color:var(--soft);font-size:15px;line-height:1.5}
+.ask .answers{display:flex;flex-direction:column;gap:8px}
+.ask button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.ask .answers button{padding:13px 16px;border-radius:10px;background:rgb(255 255 255 / .07);font-size:17px;transition:background .15s}
+.ask .answers button:hover,.ask .answers button:focus-visible{background:rgb(255 255 255 / .14);outline:none}
+.ask .skip{margin-top:18px;padding:6px 12px;color:var(--soft);font-size:15px}
+.ask .skip:hover{color:var(--flour)}
+@media (prefers-reduced-motion:reduce){.ask[open],.ask::backdrop{animation:none}}
+#label a{color:inherit}
+#kolam{flex:1;display:flex;min-height:0}
+#kolam .kolam-svg{min-height:280px}
+.stylepick{position:relative;display:inline-flex}
+#style::after{content:"";display:inline-block;width:5px;height:5px;margin-left:8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.stylemenu{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:10;display:flex;flex-direction:column;min-width:180px;padding:6px 0;background:var(--deep,#2b1712);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.stylemenu[hidden]{display:none}
+.stylemenu button{background:none;border:0;font:inherit;text-align:left;padding:9px 18px;color:var(--soft);cursor:pointer}
+.stylemenu button:hover,.stylemenu button[aria-checked=true]{color:var(--flour)}
+.stylemenu button[aria-checked=true]::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin:0 9px 2px -14px}
+/* The controls float in one dock under the kolam, like the style menu above them. */
+.tools{justify-self:center;align-self:end;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 2px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;margin:0 auto 22px;padding:4px 10px;background:var(--deep,#2b1712);border-radius:14px;box-shadow:0 10px 30px rgb(0 0 0 / .28)}
+.tools .sep{height:18px;margin:0 6px}
+/* On narrow screens the dock fills the bottom, so the menu button moves up beside the logo. */
+@media (max-width:1099px){.navfab{top:calc(14px + env(safe-area-inset-top));bottom:auto;width:46px;height:46px}.navmenu{top:calc(68px + env(safe-area-inset-top));bottom:auto}}
+.pill.main{color:var(--flour);font-weight:600}
+/* What the kolam is, under it: one line or not, its number, its maths. */
+.caption{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px;margin:6px 0 12px;font-size:15px;color:var(--soft)}
+.caption>*:empty{display:none}
+.caption>*+*::before{content:"·";margin-right:10px;color:var(--soft)}
+.caption a{color:var(--soft);text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
+.caption a:hover{color:var(--flour)}
+#status{color:var(--flour)}
+#status.split{color:var(--hi)}
+#label{color:var(--soft)}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html" data-wordmark aria-label="OpenKolam"></a>
+  <nav aria-label="Main">
+    <a href="library.html">Library</a>
+    <a href="index.html" aria-current="page">Studio</a>
+    <a href="learn.html">Learn</a>
+    <a href="mathematics.html">Maths</a>
+    <a href="basics.html">Basics</a>
+    <a href="history.html">History</a>
+    <a href="blog.html">Blog</a>
+    <a href="about.html">About</a>
+    <a href="themes.html">Themes</a>
+    <a href="https://github.com/openkolam">Source</a>
+  </nav>
+</header>
+
+<main><div id="kolam"></div><p class="caption"><span id="status" aria-live="polite"></span><span id="level"></span><span id="label"></span><a href="learn.html" data-nav="learn">Learn it</a><a href="maths.html" data-nav="maths">Its maths</a><a href="use.html" data-nav="use">Print or embed</a></p></main>
+<dialog class="ask" id="ask" aria-labelledby="ask-q">
+  <form method="dialog">
+    <p class="q" id="ask-q">Have you drawn a kolam before?</p>
+    <p class="sub">The studio starts you in the right place. You can change this later in Themes.</p>
+    <div class="answers"><button value="new">Never</button><button value="some">A few</button><button value="many">Many</button></div>
+    <button class="skip" value="skip">Skip</button>
+  </form>
+</dialog>
+
+<div class="tools" role="toolbar" aria-label="Kolam studio">
+  <span class="group"><button class="pill main" id="new">New kolam</button><button class="pill" id="replay">Replay</button></span>
+  <span class="sep" aria-hidden="true"></span>
+  <span class="group" id="size" role="group" aria-label="Dots"><button class="pill" data-n="5" aria-label="5 dots">5</button><button class="pill on" data-n="7" aria-label="7 dots">7</button><button class="pill" data-n="9" aria-label="9 dots">9</button></span>
+  <span class="sep" aria-hidden="true"></span>
+  <span class="group" id="sym" role="group" aria-label="Symmetry"><button class="pill on" data-s="c4">Turning</button><button class="pill" data-s="d2">Mirror</button><button class="pill" data-s="c2">Half-turn</button></span>
+  <span class="sep" aria-hidden="true"></span>
+  <span class="group" role="group" aria-label="Look"><span class="stylepick"><button class="pill" id="style" aria-haspopup="true" aria-expanded="false"></button><span class="stylemenu" id="styles" role="menu" hidden></span></span><button class="pill" id="decor" aria-pressed="false">Decorate</button></span>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

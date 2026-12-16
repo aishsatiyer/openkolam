@@ -1,0 +1,116 @@
+:root{color-scheme:dark;--oxide:#8a3220;--brown:#3b1e15;--flour:#f6efe4;--deep:#2f170f;--hi:#f2c46b;--ok:#c6e7ba;--no:#ffc2b5;--pattern:none;--soft:color-mix(in srgb,var(--flour) 72%,transparent);--rule:color-mix(in srgb,var(--flour) 16%,transparent)}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--oxide)}
+body{margin:0;padding:var(--frame,0px);background:none;color:var(--flour);font:16px/1.5 "Hind Madurai",system-ui,sans-serif;overflow-x:clip}
+button,a{font:inherit;color:inherit}
+/* The floor design sits on its own layer, so pages for reading can quieten it. */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--pattern);opacity:var(--pattern-strength,1);transition:opacity .4s}
+body.reading{--pattern-strength:.4}
+/* With an edge, the page scrolls behind its bottom strip too, so nothing runs over the frame. */
+html::before,body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:var(--frame-bottom,0px);z-index:4;pointer-events:none}
+html::before{background:var(--oxide)}
+body::after{background:var(--pattern);background-attachment:fixed;opacity:var(--pattern-strength,1)}
+:focus-visible{outline:2px solid var(--flour);outline-offset:3px;border-radius:2px}
+
+:root{--wm:clamp(150px,15vw,184px)}
+@media (max-width:640px){:root{--wm:142px}}
+/* The suzhi sits centred over the wordmark, the first thing written on the page. */
+.suzhi svg{display:inline-block;vertical-align:top;overflow:visible}
+.suzhi{flex:0 0 100%;text-align:center;padding-right:calc(100% - var(--wm));box-sizing:border-box;font:500 32px/1 "Hind Madurai",sans-serif;color:var(--flour);margin:-10px 0 -8px;user-select:none;animation:suzhi 1.2s ease both}
+@keyframes suzhi{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.suzhi{animation:none}}
+/* One grid for every page: the header and the content share the same left and right edge. */
+:root{--gut:max(4vw,16px);--maxw:1240px;--top:clamp(24px,3vw,32px);--t-h1:clamp(34px,5vw,52px);--t-lede:clamp(17px,1.5vw,18px);--t-h2:24px}
+header{position:relative;z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:16px max(var(--gut),calc((100% - var(--maxw)) / 2 + var(--gut))) 12px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--flour);text-decoration:none}
+.brand .mark{width:34px;height:34px;flex:none}
+.brand .wm{width:var(--wm)}
+header nav{display:flex;flex-wrap:wrap;gap:2px}
+header nav a{position:relative;text-decoration:none;padding:10px 12px;min-height:44px;display:inline-flex;align-items:center;color:var(--soft)}
+header nav a:hover{color:var(--flour)}
+header nav a[aria-current=page]{color:var(--flour)}
+/* The page you are on: a single pulli under its name. */
+header nav a[aria-current=page]::after{content:"";position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor}
+
+.pill{position:relative;background:none;border:0;cursor:pointer;min-width:44px;min-height:44px;padding:0 12px;color:var(--soft)}
+.pill:hover{color:var(--flour)}
+.pill{font:inherit}
+/* Difficulty: five small pulli, the first ones filled. */
+.lv{display:inline-flex;gap:3px;align-items:center;vertical-align:middle}
+.lv i{width:5px;height:5px;border-radius:50%;box-shadow:inset 0 0 0 1px currentColor;opacity:.55}
+.lv i.on{background:currentColor;box-shadow:none;opacity:1}
+a.pill{display:inline-flex;align-items:center;text-decoration:none}
+.pill.on,.pill[aria-pressed=true]{color:var(--flour)}
+/* The chosen option: the same single pulli as the page you are on. */
+.pill.on::after,.pill[aria-pressed=true]::after{content:"";position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor}
+.group{display:inline-flex;align-items:center;flex-wrap:wrap}
+.sep{width:1px;height:20px;background:color-mix(in srgb,var(--flour) 25%,transparent);margin:0 8px}
+.kolam-svg{display:block;width:100%;height:100%;touch-action:manipulation}
+
+.wm{display:block;width:100%;height:auto;overflow:visible}
+.wm-line path{stroke-dasharray:1;stroke-dashoffset:0}
+.pre .wm-line path{stroke-dashoffset:1}
+.pre .wm-dots circle{opacity:0}
+.draw .wm-line path{transition:stroke-dashoffset 2.4s cubic-bezier(.6,.05,.25,1)}
+.wm-dots circle{transition:opacity .6s ease 1.6s}
+@media (prefers-reduced-motion:reduce){.wm-line path,.wm-dots circle{transition:none!important}}
+@media (max-width:620px){.sep{display:none}}
+
+/* Phones: the mark and wordmark on one row, the links on one scrolling row under them. */
+@media (max-width:640px){header{gap:0 8px}.brand .mark{width:30px;height:30px}header nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * max(4vw,16px));padding:0 10px;width:calc(100% + 2 * max(4vw,16px))}header nav::-webkit-scrollbar{display:none}header nav a{padding:8px 11px;flex:none}}
+
+/* ---- Three ways to carry the links (chosen on the Themes page) ---- */
+/* Quiet line: no band; it slides away as you read down and comes back when you scroll up. */
+html[data-nav=quiet] header{position:sticky;top:calc(var(--frame-top,0px) + var(--head-top,-44px));transition:transform .35s ease}
+/* Once the page moves, the header carries a copy of the floor itself (pinned to the window, so it lines up exactly,
+   edge and all) and lets the page fade out beneath it: no band, no rule. */
+html[data-nav=quiet] header::before,html[data-nav=quiet] header::after{content:"";position:absolute;z-index:-1;pointer-events:none;top:calc(-1 * var(--frame-top,0px));bottom:-22px;left:calc(-1 * var(--frame-side,0px));right:calc(-1 * var(--frame-side,0px));opacity:0;transition:opacity .25s;-webkit-mask:linear-gradient(#000 calc(100% - 22px),transparent);mask:linear-gradient(#000 calc(100% - 22px),transparent)}
+html[data-nav=quiet] header::before{background:var(--oxide)}
+html[data-nav=quiet] header::after{background:var(--pattern);background-attachment:fixed}
+html[data-nav=quiet] header.solid::before{opacity:1}
+html[data-nav=quiet] header.solid::after{opacity:var(--pattern-strength,1)}
+html[data-nav=quiet] header.away{transform:translateY(-100%)}
+/* Floating mark: the header scrolls off with the page; the kolam mark stays in the corner and opens the links. */
+.navfab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;width:54px;height:54px;border-radius:50%;border:0;background:var(--flour);color:var(--oxide);box-shadow:0 6px 18px rgba(0,0,0,.35);display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;transform:scale(.8);transition:opacity .25s,transform .25s}
+.navfab svg{width:32px;height:32px}
+html[data-nav=float] .navfab.show,html[data-nav=float] .navfab[aria-expanded=true]{opacity:1;pointer-events:auto;transform:none}
+.navmenu{position:fixed;right:16px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:20;display:none;flex-direction:column;padding:6px 4px;background:var(--deep,#2b1712);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.navmenu a{padding:9px 16px;text-decoration:none;color:var(--soft)}.navmenu a:hover,.navmenu a[aria-current=page]{color:var(--flour)}
+html[data-nav=float] .navmenu.open{display:flex}
+/* Side rail: the links stand in a slim column on the left; on phones they sit in a row along the bottom. */
+@media (min-width:820px){
+html[data-nav=rail] header{position:fixed;left:0;top:0;bottom:0;width:88px;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;align-items:center;gap:18px;padding:18px 0!important;background:var(--oxide);border-right:1px solid var(--rule)}
+html[data-nav=rail] .suzhi{flex:none;margin:0;font-size:26px}
+html[data-nav=rail] .brand .wm{display:none}
+html[data-nav=rail] header nav{flex-direction:column;flex-wrap:nowrap;align-items:center;gap:0}
+html[data-nav=rail] header nav a{font-size:14px;padding:9px 6px;min-height:40px}
+html[data-nav=rail] header nav a[aria-current=page]::after{left:-10px;top:50%;bottom:auto;margin:-2.5px 0 0}
+html[data-nav=rail] body{margin-left:88px}}
+@media (max-width:819px){
+html[data-nav=rail] header{position:fixed;left:0;right:0;bottom:0;flex-wrap:nowrap;gap:4px;padding:4px 8px calc(4px + env(safe-area-inset-bottom))!important;background:var(--oxide);border-top:1px solid var(--rule)}
+html[data-nav=rail] .suzhi,html[data-nav=rail] .brand .wm{display:none}
+html[data-nav=rail] .brand .mark{width:28px;height:28px}
+html[data-nav=rail] header nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0;padding:0;width:auto}
+html[data-nav=rail] body{margin-bottom:60px}}
+
+/* Narrow screens: nine links do not fit in a row, so they live behind the kolam mark,
+   which is always there (top header keeps only the mark and the wordmark). */
+@media (max-width:1099px){
+html:not([data-nav=rail]) header nav{display:none}
+html:not([data-nav=rail]) .navfab{opacity:1;pointer-events:auto;transform:none}
+html:not([data-nav=rail]) .navmenu.open{display:flex}
+.navmenu a{padding:11px 22px;font-size:17px}}
+
+/* Reading pages: Basics, History, Blog, About. */
+.prose{max-width:var(--maxw);margin:0 auto;padding:0 var(--gut) 64px}
+.prose>*{max-width:720px}
+.prose h1{font-weight:500;font-size:var(--t-h1);line-height:1.04;margin:var(--top) 0 12px;letter-spacing:-.01em}
+.prose .lede{font-size:var(--t-lede);line-height:1.5;color:var(--soft);margin:0 0 8px;max-width:56ch}
+.prose h2{font-weight:500;font-size:var(--t-h2);line-height:1.25;margin:48px 0 12px}
+.prose p,.prose li{font-size:17px;line-height:1.65}
+.prose ul{padding-left:20px}.prose li{margin:6px 0}
+.prose a{color:var(--flour)}
+.prose dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 20px;font-size:17px;line-height:1.5}
+.prose dt{color:var(--flour);font-weight:500}.prose dd{margin:0;color:var(--soft)}
+.prose .src{margin-top:56px;padding-top:16px;border-top:1px solid var(--rule);font-size:14px;color:var(--soft)}
+.prose .src li{font-size:14px;line-height:1.5}

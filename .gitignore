@@ -1,0 +1,6 @@
+node_modules/
+.claude/settings.local.json
+# Photos no page uses
+brand-site/img/border.jpg
+brand-site/img/flowers.png
+brand-site/img/scene.jpg

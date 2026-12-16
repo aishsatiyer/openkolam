@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Use a kolam · OpenKolam</title>
+<meta name="claude:search" content="Print any kolam as a practice sheet, its dots on one page and the answer on the next, in A4 or Letter. Or copy a CSS background or inline SVG to put a kolam on your own site.">
+<meta name="theme-color" content="#8a3220">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="img/icon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Madurai:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html" data-wordmark aria-label="OpenKolam"></a>
+  <nav aria-label="Main">
+    <a href="library.html">Library</a>
+    <a href="index.html">Studio</a>
+    <a href="learn.html">Learn</a>
+    <a href="mathematics.html">Maths</a>
+    <a href="basics.html">Basics</a>
+    <a href="history.html">History</a>
+    <a href="blog.html">Blog</a>
+    <a href="about.html">About</a>
+    <a href="themes.html">Themes</a>
+    <a href="https://github.com/openkolam">Source</a>
+  </nav>
+</header>
+<style>
+.use{max-width:var(--maxw);margin:0 auto;padding:var(--top) var(--gut) 72px}
+.use h1{font-size:var(--t-h1);line-height:1.05;margin:0 0 12px}
+.use .lede{font-size:var(--t-lede);color:var(--soft);max-width:640px;margin:0 0 28px}
+.use h2{font-size:var(--t-h2);margin:64px 0 8px}
+.use h2+p{color:var(--soft);margin:0 0 20px;max-width:640px}
+.pick{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-left:-12px}
+.pick b{min-width:5.5em;text-align:center}
+.opts{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0 0 24px}
+.opt{display:flex;flex-direction:column;gap:2px}
+.opt>span,.opt>label{font-size:14px;color:var(--soft)}
+.opt .group{margin-left:-12px}
+.opt select{font:inherit;color:var(--flour);background:var(--deep);border:0;border-radius:8px;padding:9px 12px}
+.sheets{display:flex;gap:24px;flex-wrap:wrap}
+.sheet{--ink:#1f1a17;position:relative;width:min(100%,340px);aspect-ratio:210/297;background:#fffdf8;color:var(--ink);border-radius:4px;box-shadow:0 14px 34px rgb(0 0 0 / .3);padding:22px 24px;box-sizing:border-box;display:flex;flex-direction:column}
+.sheet.letter{aspect-ratio:8.5/11}
+.sheet .top{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.02em;color:#6b625b}
+.sheet .say{margin:6px 0 0;font-size:13px;color:var(--ink)}
+.sheet .k{flex:1;display:grid;gap:4%;min-height:0;margin-top:4%}
+.sheet .k.four{grid-template-columns:1fr 1fr}
+.sheet .k.steps{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr));gap:2% 4%}
+.sheet .k.steps>div{position:relative}
+.sheet .k.steps>div::before{content:attr(data-step);position:absolute;top:0;left:0;font-size:11px;color:#6b625b}
+.sheet .k>div{display:flex;min-height:0}
+.act{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.act button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:10px;padding:12px 18px;background:var(--flour);color:var(--oxide)}
+.snip{max-width:760px}
+.snip h3{font-size:18px;margin:28px 0 0}
+.snip h3+p{color:var(--soft);margin:2px 0 0}
+.snip pre{margin:8px 0 4px;padding:14px 16px;background:var(--deep);border-radius:10px;font:13px/1.5 "JetBrains Mono",monospace;color:var(--flour);white-space:pre-wrap;word-break:break-all;max-height:9.5em;overflow:auto}
+@media print{
+  header,.navfab,.navmenu,.suzhi,.use>*:not(#print),#print>*:not(.sheets){display:none!important}
+  html,body{background:#fff!important}
+  body::before,body::after{display:none!important}
+  .use{padding:0;max-width:none}
+  .sheets{display:block}
+  .sheet{width:100%;height:calc(100vh - 1px);aspect-ratio:auto;box-shadow:none;border-radius:0;padding:0;break-after:page;background:#fff}
+  .sheet:last-child{break-after:auto}
+  .sheet .top{font-size:10pt}.sheet .say{font-size:12pt}
+}
+</style>
+
+<main class="use">
+<h1>Use a kolam.</h1>
+<p class="lede">Print one to practise on paper or take to the doorstep, or put one on your own site.</p>
+
+<div class="opt"><span>Kolam</span>
+  <div class="pick"><button class="pill" id="prev" aria-label="Previous kolam">←</button><b id="which"></b><button class="pill" id="next" aria-label="Next kolam">→</button><button class="pill" id="rand">Any</button></div></div>
+
+<section id="print">
+  <h2>Print to practise</h2>
+  <p>Three pages: the dots to draw on, the line in six steps, then the answer. Try the first page before you turn it over.</p>
+  <div class="opts">
+    <div class="opt"><span>Paper</span><span class="group" id="paper"><button class="pill on" data-v="a4">A4</button><button class="pill" data-v="letter">Letter</button></span></div>
+    <div class="opt"><span>On the dots page</span><span class="group" id="copies"><button class="pill on" data-v="1">One large</button><button class="pill" data-v="4">Four to practise</button></span></div>
+  </div>
+  <div class="sheets" id="sheets"></div>
+  <div class="act"><button id="go">Print</button></div>
+</section>
+
+<section class="snip" id="code">
+  <h2>On your site</h2>
+  <p>The same kolam, ready to paste. No library, no account.</p>
+  <div class="opts">
+    <div class="opt"><label for="floor">Floor</label><select id="floor"></select></div>
+    <div class="opt"><label for="medium">Drawn in</label><select id="medium"></select></div>
+  </div>
+  <h3>CSS background</h3>
+  <p>Tiles the kolam across any element.</p>
+  <pre id="css"></pre><button class="pill" data-copy="css">Copy</button>
+  <h3>Inline SVG</h3>
+  <p>One kolam that scales to whatever box you put it in.</p>
+  <pre id="inline"></pre><button class="pill" data-copy="inline">Copy</button>
+</section>
+</main>
+
+<script type="module" src="js/use.js"></script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The mathematics of kolam · OpenKolam</title>
+<meta name="claude:search" content="The mathematics behind every kolam: the pulli grid as a binary word, mirror curves, counting loops with the GF(2) Laplacian, knots, Euler walks, symmetry groups and Burnside counting, and rule systems from array grammars to L-systems.">
+<meta name="theme-color" content="#8a3220">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="img/icon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Madurai:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+.fig{margin:22px 0 8px;display:grid;gap:14px}
+.fig.one{grid-template-columns:minmax(0,260px)}
+.fig.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.fig figure{margin:0}.fig .art{aspect-ratio:1}
+.fig figcaption{font-size:14px;color:var(--soft);margin-top:4px}
+.prose table{border-collapse:collapse;font-size:16px;margin:14px 0;width:100%}
+.prose td,.prose th{padding:7px 10px 7px 0;text-align:left;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}
+.prose th{font-weight:500;color:var(--soft)}
+.katex{font-size:1.05em}
+@media(max-width:560px){.fig.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body class="reading">
+<header>
+  <a class="brand" href="index.html" data-wordmark aria-label="OpenKolam"></a>
+  <nav aria-label="Main">
+    <a href="library.html">Library</a>
+    <a href="index.html">Studio</a>
+    <a href="learn.html">Learn</a>
+    <a href="mathematics.html" aria-current="page">Maths</a>
+    <a href="basics.html">Basics</a>
+    <a href="history.html">History</a>
+    <a href="blog.html">Blog</a>
+    <a href="about.html">About</a>
+    <a href="themes.html">Themes</a>
+    <a href="https://github.com/openkolam">Source</a>
+  </nav>
+</header>
+
+<main class="prose">
+<h1>The mathematics of kolam.</h1>
+<p class="lede">A kolam looks like decoration. Underneath is a small mathematical world: a grid, one rule, and a line that has to find its way home. These are the ideas behind every kolam. Each kolam also has its own sheet that works them out on it, step by step.</p>
+
+<h2>A grid and a choice</h2>
+<p>Set out a <span data-tex="w \times h"></span> grid of pulli. Between every two neighbouring dots there is a gap, and there are <span data-tex="E = 2wh - w - h"></span> of them. At each gap the line does one of two things: it crosses straight through, or it meets a mirror and turns back round the dot. So a kolam is a word of <span data-tex="E"></span> binary choices,</p>
+<div data-tex="s \in \{0,1\}^{E}, \qquad s_g = 1 \iff \text{gap } g \text{ holds a mirror}." data-block></div>
+<p>Everything else, every curve and loop, follows from that word.</p>
+<div class="fig one" id="fig-gaps"></div>
+
+<h2>Mirror curves, from India to Angola</h2>
+<p>Seen this way, the line is a ray of light bouncing between two-sided mirrors placed between the dots. The same object turns up far from Tamil Nadu: the <i>sona</i> sand drawings of the Chokwe people of Angola are mirror curves too, as Paulus Gerdes showed. Two traditions, one piece of geometry.</p>
+
+<h2>One line, or many</h2>
+<p>A word does not always give one line. Usually the curve falls apart into several closed loops, and a true kolam is the rare word where it does not. There is an exact test. Join two dots whenever the line crosses the gap between them, giving a graph <span data-tex="G"></span> on the <span data-tex="n = wh"></span> dots, and take its Laplacian <span data-tex="L_G"></span> (degree minus adjacency). Then</p>
+<div data-tex="\#\text{loops}  =  n - \operatorname{rank}_{\mathbb{F}_2} L_G ." data-block></div>
+<p>Over <span data-tex="\mathbb{F}_2"></span>, <span data-tex="n - k - \operatorname{rank} L_G"></span> is the dimension of the bicycle space of <span data-tex="G"></span>, the edge sets that are both cycles and cuts (Rosenstiehl and Read), and <span data-tex="k"></span> counts its components. So a kolam is one line exactly when <span data-tex="G"></span> is connected and has no bicycles. The first condition alone says a single line must cross at least <span data-tex="wh - 1"></span> gaps. Our engine agrees with the formula on every one of 2,400 random grids we tested.</p>
+<p>The same number appears in the Tutte polynomial: for connected <span data-tex="G"></span>, <span data-tex="T_G(-1,-1) = (-1)^{|E(G)|}(-2)^{\#\text{loops}-1}"></span>.</p>
+
+<h2>How rare is one line?</h2>
+<p>Counting every word by brute force:</p>
+<table>
+<tr><th>Grid</th><th>Gaps <span data-tex="E"></span></th><th>All words <span data-tex="2^E"></span></th><th>One line</th><th>Share</th></tr>
+<tr><td>2 × 2</td><td>4</td><td>16</td><td>4</td><td>25%</td></tr>
+<tr><td>3 × 3</td><td>12</td><td>4,096</td><td>240</td><td>5.9%</td></tr>
+<tr><td>3 × 4</td><td>17</td><td>131,072</td><td>3,584</td><td>2.7%</td></tr>
+<tr><td>4 × 4</td><td>24</td><td>16,777,216</td><td>196,608</td><td>1.2%</td></tr>
+</table>
+<p>The share falls fast as the grid grows, which is why a large single-line kolam is an achievement. A pattern worth noticing, though we have not seen it proved: each count is a power of two times one less than a power of two, <span data-tex="4 = 2^2(2^1-1)"></span>, <span data-tex="240 = 2^4(2^4-1)"></span>, <span data-tex="3584 = 2^9(2^3-1)"></span>, <span data-tex="196608 = 2^{16}(2^2-1)"></span>.</p>
+
+<h2>Symmetry</h2>
+<p>By Leonardo's theorem, a finite figure in the plane can only have the symmetry of a cyclic group <span data-tex="C_n"></span> (turning) or a dihedral group <span data-tex="D_n"></span> (turning and mirrors). On a square grid that leaves the subgroups of <span data-tex="D_4"></span>. The library sorts kolams by four of them:</p>
+<div class="fig four" id="fig-sym"></div>
+<p>Symmetry is also a shortcut. Asking for symmetry under a group <span data-tex="\Gamma"></span> ties gaps together into orbits, and only one choice per orbit is free, so the search shrinks from <span data-tex="2^E"></span> words to <span data-tex="2^{|E/\Gamma|}"></span>. Counting kolams that are the same up to turning and flipping is Burnside's lemma:</p>
+<div data-tex="N = \frac{1}{|\Gamma|} \sum_{\gamma \in \Gamma} \operatorname{Fix}(\gamma)." data-block></div>
+<p>On 3 × 3, the 240 single-line words fall into exactly 35 kolams up to the eight symmetries of the square. All 35 are in the <a href="library.html">library</a>.</p>
+
+<h2>Walking it: Euler and knots</h2>
+<p>Treat every crossing as a vertex. Four ends meet there, so every vertex has even degree, and by Euler's theorem the drawing can be walked without lifting the hand. A kolam asks for more: at every crossing, go straight on. That straight-ahead walk is the one that only closes once on the rarest words.</p>
+<p>Give each crossing an over and an under, alternating as you walk, and the kolam becomes a diagram of a knot: one line gives a knot, several loops give a link. Kolams are a large, natural family of alternating knot diagrams.</p>
+
+<h2>Rules that grow</h2>
+<p>In 1974 Gift Siromoney and colleagues at Madras Christian College described kolams with array grammars, rewriting rules that build pictures from small pieces. Later, Prusinkiewicz and Hanan drew the kolam known as the anklets of Krishna with an L-system, a rule that grows a curve by repeated substitution. Larger kolams really are made this way by hand: a small motif, repeated and joined by rule.</p>
+
+<h2>Each kolam, worked out</h2>
+<p>Every kolam has its own maths sheet: its word, its crossings and mirrors, the walk, its symmetry group and its fingerprint. Open one from any lesson, from the studio, or start with <a href="maths.html#k-47">Kolam Nº 047</a>.</p>
+
+<ol class="src">
+<li>G. Siromoney, R. Siromoney and K. Krithivasan, "Array grammars and kolam", <i>Computer Graphics and Image Processing</i> 3, 1974.</li>
+<li>P. Gerdes, <i>Geometry from Africa</i>, Mathematical Association of America, 1999.</li>
+<li>P. Rosenstiehl and R. C. Read, "On the principal edge tripartition of a graph", <i>Annals of Discrete Mathematics</i> 3, 1978.</li>
+<li>P. Prusinkiewicz and J. Hanan, <i>Lindenmayer Systems, Fractals, and Plants</i>, Springer, 1989.</li>
+<li>M. Ascher, "The kolam tradition", <i>American Scientist</i> 90, 2002.</li>
+</ol>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script type="module" src="js/mathematics.js"></script>
+</body>
+</html>

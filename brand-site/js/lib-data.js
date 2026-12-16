@@ -1,0 +1,42 @@
+// The kolam library: loading entries and turning them back into engine models.
+import { createGrid, computeOrbits } from "./kolam-engine.js";
+
+export const SYM_NAME = { c4: "4-fold", d2: "mirror", c2: "2-fold", none: "free" };
+export const pad3 = (n) => String(n).padStart(3, "0");
+
+let cache = null;
+export function loadLibrary() {
+  cache ??= fetch("data/library.json").then((r) => {
+    if (!r.ok) throw new Error("library " + r.status);
+    return r.json();
+  });
+  return cache;
+}
+
+const grids = new Map();
+const gridFor = (w, h = w, shape) => { const key = `${w}x${h}${shape || ""}`; return grids.get(key) || grids.set(key, createGrid(w, h, { shape })).get(key); };
+
+/** Entry -> { grid, state, orbits, orbitOf }. Gap bits are stored as hex with a leading 1. */
+export function modelFor(k) {
+  const grid = gridFor(k.w ?? k.n, k.h ?? k.n, k.shape);
+  const bits = BigInt("0x" + k.g).toString(2).slice(1);
+  const state = Uint8Array.from(bits, (c) => +c);
+  return { grid, state, ...computeOrbits(grid, k.sym) };
+}
+
+const SYMS = ["c4", "d2", "c2", "none"];
+/**
+ * The kolam a page is about, from its hash: #k-ID (library) or #s-W-H-SYM-HEX (studio).
+ * Returns { w, h, sym, hex, title, hash, studio }. Falls back to Nº 001.
+ */
+export async function kolamFromHash(hash = location.hash) {
+  const h = hash.replace(/^#/, "");
+  let m = h.match(/^k-(\d+)$/);
+  if (m) {
+    const k = (await loadLibrary()).find((x) => x.id === +m[1]);
+    if (k) return { shape: k.shape, w: k.w ?? k.n, h: k.h ?? k.n, sym: k.sym, hex: k.g, title: `Kolam Nº ${pad3(k.id)}`, hash: `#k-${k.id}`, studio: `index.html#k-${k.id}` };
+  }
+  m = h.match(/^s-(\d+)-(\d+)-([a-z0-9]+)-([0-9a-f]+)(?:-(diamond))?$/);
+  if (m) return { shape: m[5], w: +m[1], h: +m[2], sym: SYMS.includes(m[3]) ? m[3] : "none", hex: m[4], title: "Your kolam", hash: "#" + h, studio: "index.html" };
+  return { w: 3, h: 3, sym: "c4", hex: "184c", title: "Kolam Nº 001", hash: "#k-1", studio: "index.html#k-1" };
+}

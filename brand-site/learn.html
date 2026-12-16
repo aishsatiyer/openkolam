@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn to draw this kolam</title>
+<meta name="claude:search" content="A lesson for drawing one kolam by hand: set the pulli, find the places where the line turns back, draw the line stroke by stroke at your own speed with written directions, trace it with a finger or mouse and then from memory, then practise reading the kolam one gap at a time.">
+<meta name="theme-color" content="#8a3220">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="img/icon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Madurai:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.wrap{max-width:var(--maxw);margin:0 auto;padding:var(--top) var(--gut) 64px}
+.lesson{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
+@media(min-width:920px){.lesson{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px}.board{position:sticky;top:calc(var(--stick,0px) + 16px)}}
+.board{background:var(--deep);border-radius:22px;padding:clamp(10px,2vw,22px)}
+.board .fig{aspect-ratio:1;width:100%;max-height:78svh;margin:0 auto}
+.kicker{color:var(--soft);margin:6px 0 8px;font-size:16px}
+h1{font-weight:500;font-size:var(--t-h1);line-height:1.04;margin:0 0 16px;letter-spacing:-.01em}
+.steps{display:flex;gap:0 .55em;margin:0 0 20px;font-size:var(--t-h1);font-weight:500;line-height:1.05;letter-spacing:-.01em}
+.steps button{background:none;border:0;padding:0;font:inherit;color:color-mix(in srgb,var(--flour) 32%,transparent);cursor:pointer;transition:color .2s}
+.steps button:hover{color:var(--soft)}
+.steps button[aria-selected=true]{color:var(--flour)}
+.lesson.extra .steps{font-size:17px;gap:0 1.2em;margin:0 0 22px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.step h2{font-weight:500;font-size:clamp(24px,2.6vw,30px);margin:0 0 12px;line-height:1.1}
+.step p{font-size:17px;line-height:1.6;margin:0 0 14px;max-width:56ch}
+.step p.soft{color:var(--soft);font-size:16px}
+.rows{font:500 clamp(18px,2vw,22px) "JetBrains Mono",monospace;letter-spacing:.02em;margin:4px 0 18px}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:16px 0}
+#panel .ctrl .pill,label.tog{background:none;border:0;padding:10px 0;min-height:44px;font:inherit;font-size:15px;color:var(--soft);cursor:pointer;border-radius:0}
+#panel .ctrl .pill:hover,label.tog:hover{color:var(--flour)}
+#panel .ctrl .pill::after{display:none}
+#panel .ctrl{gap:4px 22px}
+#panel .ctrl #y-check{padding:11px 24px;border-radius:6px;background:var(--flour);color:var(--oxide);font-size:17px;font-weight:500}
+.ctrl .read{font:14px "JetBrains Mono",monospace;color:var(--soft)}
+.now{margin:14px 0}
+.now .n{display:block;font-size:15px;color:var(--soft);margin-bottom:2px}
+.now ol{margin:0;padding-left:1.3em;font-size:17px;line-height:1.6}
+.now li::marker{color:var(--soft)}
+.track{display:flex;flex-wrap:wrap;align-items:center;margin:0 6px 0 10px}
+.track button{width:20px;height:24px;border:0;padding:0;background:radial-gradient(circle,color-mix(in srgb,var(--flour) 30%,transparent) 2.5px,transparent 3px);cursor:pointer}
+.track button.done{background:radial-gradient(circle,var(--flour) 3px,transparent 3.5px)}
+.track button.cur{background:radial-gradient(circle,var(--hi) 4px,transparent 4.5px)}
+.ask{display:flex;gap:10px;margin:16px 0 8px}
+.ask .pill{font-size:17px;padding:11px 24px;border-radius:6px;background:none;box-shadow:inset 0 0 0 1.5px var(--flour);color:var(--flour)}
+.ask .pill:hover{background:color-mix(in srgb,var(--flour) 10%,transparent)}
+.ask .pill::after{display:none}
+.verdict{min-height:3.2em;font-size:17px;line-height:1.5;margin:8px 0}
+.score{font-size:15px;color:var(--soft)}
+.score b{color:var(--flour);font-weight:500}
+.right{color:var(--ok)}.wrong{color:var(--no)}
+label.tog{display:inline-flex;align-items:center;gap:8px}
+label.tog input{accent-color:var(--flour);width:16px;height:16px;margin:0}
+.next{margin:0;color:var(--soft);font-size:15px}
+.next a{color:var(--soft);text-decoration-color:var(--rule);text-underline-offset:3px}
+.next a:hover{color:var(--flour)}
+.lede{font-size:var(--t-lede);color:var(--soft);max-width:600px;margin:0 0 36px}
+.path{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:28px 16px}
+.path a{display:flex;flex-direction:column;gap:8px;color:var(--flour);text-decoration:none}
+.path .art{aspect-ratio:1;display:flex;border-radius:14px;transition:background .2s}
+.path a:hover .art{background:color-mix(in srgb,var(--flour) 6%,transparent)}
+.path .cap{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 4px}
+.path .cap small{color:var(--soft);font-size:13px}
+.path .cap b{font-weight:500}
+.path li.done .cap small{color:var(--flour)}
+.path li.up .cap small{color:var(--hi)}
+.go{margin:0;min-height:52px}
+.go a,.go button{font:inherit;font-size:17px;font-weight:500;cursor:pointer;border:0;border-radius:6px;padding:12px 22px;background:var(--flour);color:var(--oxide);text-decoration:none}
+.more{margin:34px 0 4px;color:var(--soft);font-size:15px}
+.more button{background:none;border:0;padding:0;font:inherit;color:var(--flour);cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
+.more button:hover{text-decoration-color:currentColor}
+.hint{color:var(--soft);margin-bottom:10px!important}
+.player{display:flex;align-items:center;margin:0 0 30px -10px}
+.ib{display:grid;place-items:center;width:40px;height:44px;flex:none;border:0;background:none;color:var(--soft);cursor:pointer}
+.ib:hover{color:var(--flour)}
+.ib.play{color:var(--flour)}
+.ib.play .ic{width:24px;height:24px}
+.speed{margin-left:auto;flex:none;background:none;border:0;padding:10px 0;font:inherit;font-size:15px;color:var(--soft);cursor:pointer;text-decoration:underline dotted;text-decoration-color:var(--rule);text-underline-offset:4px}
+.speed:hover{color:var(--flour)}
+kbd{font:12px "JetBrains Mono",monospace;border:1px solid var(--rule);border-radius:4px;padding:1px 5px}
+</style>
+</head>
+<body class="reading">
+<header>
+  <a class="brand" href="index.html" data-wordmark aria-label="OpenKolam"></a>
+  <nav aria-label="Main">
+    <a href="library.html">Library</a>
+    <a href="index.html">Studio</a>
+    <a href="learn.html" aria-current="page">Learn</a>
+    <a href="mathematics.html">Maths</a>
+    <a href="basics.html">Basics</a>
+    <a href="history.html">History</a>
+    <a href="blog.html">Blog</a>
+    <a href="about.html">About</a>
+    <a href="themes.html">Themes</a>
+    <a href="https://github.com/openkolam">Source</a>
+  </nav>
+</header>
+
+<main class="wrap home" id="home" hidden>
+  <h1>Learn to draw kolams.</h1>
+  <p class="lede">Twelve kolams, from one dot to nine by nine. For each one: watch it, trace it, then draw it yourself. Your progress stays on this device.</p>
+  <ol class="path" id="path"></ol>
+</main>
+<main class="wrap lesson" id="lesson" hidden>
+  <div class="board"><div class="fig" id="board"></div></div>
+  <div>
+    <p class="kicker" id="kicker">Lesson</p>
+    <h1 id="title">Learn to draw this kolam</h1>
+    <div class="steps" role="tablist" aria-label="Lesson steps">
+      <button role="tab" data-step="draw" aria-selected="true">Watch</button>
+      <button role="tab" data-step="trace" aria-selected="false">Trace</button>
+      <button role="tab" data-step="yourself" aria-selected="false">Draw</button>
+    </div>
+    <div id="panel" role="tabpanel"></div>
+    <div class="go" id="go"></div>
+    <p class="more">Or start smaller: <button data-step="dots">the dots</button>, <button data-step="turns">the turns</button>, <button data-step="practise">straight or turn</button>.</p>
+    <p class="next"><a href="learn.html">All lessons</a> · <a id="to-maths" href="maths.html">its maths</a> · <a id="to-studio" href="index.html">open in the studio</a></p>
+  </div>
+</main>
+
+<script type="module" src="js/learn.js"></script>
+</body>
+</html>

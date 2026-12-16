@@ -1,0 +1,160 @@
+import { generate } from "./kolam-engine.js";
+import { KolamView } from "./kolam-render.js";
+import { loadLibrary, modelFor, pad3 } from "./lib-data.js";
+import { difficulty, levelDots } from "./difficulty.js";
+import { KOLAM, MEDIA, MEDIUM, setMedium, mountWordmark, setKolamLinks, getLevel, setLevel } from "./theme.js";
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const randomSeed = () => 1 + Math.floor(Math.random() * 99999);
+
+mountWordmark();
+
+const state = { n: 7, sym: "c4", seed: randomSeed() };
+const status = $("#status");
+const view = new KolamView($("#kolam"), {
+  ...KOLAM,
+  ornament: false,
+  interactive: true,
+  stroke: 0.2,
+  dotR: 0.19,
+  pad: 2.2,
+  label: "Kolam. Tap between two dots to change the line there.",
+  onChange: (v) => {
+    const bits = Array.from(v.model.state).join("");
+    const hash = `#s-${v.model.grid.w}-${v.model.grid.h}-${state.sym}-${BigInt("0b1" + bits).toString(16)}${v.model.grid.shape ? "-" + v.model.grid.shape : ""}`;
+    setKolamLinks(hash);
+    status.textContent = v.count === 1 ? "One line" : `${v.count} loops`;
+    status.classList.toggle("split", v.count !== 1);
+    // Level only means something for a finished kolam: one line.
+    $("#level").innerHTML = v.count === 1 ? levelDots(difficulty(v.model.grid, v.model.state, state.sym)) : "";
+  },
+});
+
+function sync() {
+  for (const b of $$("#size button")) b.classList.toggle("on", +b.dataset.n === state.n);
+  for (const b of $$("#sym button")) b.classList.toggle("on", b.dataset.s === state.sym);
+}
+function draw(seed = randomSeed()) {
+  state.seed = seed;
+  view.setModel(generate({ w: state.n, seed, symmetry: state.sym }));
+  view.play();
+  $("#label").textContent = "";
+  sync();
+  if (location.hash) history.replaceState(null, "", location.pathname);
+}
+function toggleDecor() {
+  view.opts.ornament = !view.opts.ornament;
+  $("#decor").setAttribute("aria-pressed", String(view.opts.ornament));
+  view.draw();
+}
+
+// A beginner's "New kolam" picks from the small ones in the library, not from a random big grid.
+let easy = null;
+function showLib(k, list) {
+  Object.assign(state, { n: k.n, sym: k.sym });
+  view.setModel(modelFor(k));
+  view.play();
+  $("#label").innerHTML = easy ? `Nº ${pad3(k.id)} · <a href="learn.html#k-${k.id}">Learn to draw it</a>` : `Nº ${pad3(k.id)}`;
+  sync();
+  if (location.hash) history.replaceState(null, "", location.pathname);
+}
+function newKolam() {
+  if (!easy) return draw();
+  const next = easy.filter((k) => k.id !== view.model?.libId);
+  const k = next[Math.floor(Math.random() * next.length)];
+  showLib(k);
+  view.model.libId = k.id;
+}
+function start(level, list) {
+  if (level === "new") {
+    easy = list.filter((k) => k.easy || (k.shape && k.n <= 5 && k.sym !== "none"));
+    const k = list.find((x) => x.easy && x.w === 2 && x.h === 1);
+    showLib(k);
+    view.model.libId = k.id;
+  } else if (level === "some") {
+    const k = list.find((x) => x.shape && x.n === 5 && x.sym === "c4");
+    showLib(k);
+  } else if (level === "many") {
+    state.n = 9;
+    draw();
+  } else draw();
+}
+
+$("#new").addEventListener("click", newKolam);
+$("#replay").addEventListener("click", () => view.play());
+$("#decor").addEventListener("click", toggleDecor);
+// Style: what the kolam is drawn in. The same choice as on the Themes page, kept on this device.
+const styleBtn = $("#style"), styleMenu = $("#styles");
+const showStyle = () => { styleBtn.textContent = (MEDIA.find((m) => m.id === view.opts.medium) || MEDIA[0]).name; };
+for (const m of MEDIA) {
+  const b = document.createElement("button");
+  b.setAttribute("role", "menuitemradio");
+  b.dataset.m = m.id;
+  b.textContent = m.name;
+  styleMenu.append(b);
+}
+const syncStyle = () => { for (const b of styleMenu.children) b.setAttribute("aria-checked", String(b.dataset.m === view.opts.medium)); showStyle(); };
+const closeStyles = () => { styleMenu.hidden = true; styleBtn.setAttribute("aria-expanded", "false"); };
+styleBtn.addEventListener("click", (e) => { e.stopPropagation(); styleMenu.hidden = !styleMenu.hidden; styleBtn.setAttribute("aria-expanded", String(!styleMenu.hidden)); });
+styleMenu.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const m = MEDIA.find((x) => x.id === b.dataset.m);
+  view.opts.medium = m.id;
+  setMedium(m);
+  syncStyle();
+  closeStyles();
+  view.draw();
+});
+addEventListener("click", (e) => { if (!e.target.closest(".stylepick")) closeStyles(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") closeStyles(); });
+view.opts.medium = MEDIUM.id;
+syncStyle();
+$("#size").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-n]");
+  if (b) { easy = null; state.n = +b.dataset.n; draw(state.seed); }
+});
+$("#sym").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-s]");
+  if (b) { state.sym = b.dataset.s; draw(state.seed); }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "n") newKolam();
+  else if (k === "r") view.play();
+  else if (k === "d") toggleDecor();
+});
+
+// Opened from the library: index.html#k-41
+const fromLib = +(location.hash.match(/^#k-(\d+)$/) || [])[1];
+const level = getLevel();
+if (fromLib) {
+  loadLibrary()
+    .then((list) => {
+      const k = list.find((x) => x.id === fromLib);
+      if (!k) return draw();
+      if (level === "new") easy = list.filter((x) => x.easy || (x.shape && x.n <= 5 && x.sym !== "none"));
+      showLib(k);
+    })
+    .catch(() => draw());
+} else if (level) {
+  loadLibrary().then((list) => start(level, list)).catch(() => draw());
+} else {
+  // First visit: one question, asked once. The kolam behind it is the usual one.
+  draw();
+  const ask = $("#ask");
+  // Escape or a click outside counts as Skip.
+  ask.addEventListener("close", () => {
+    const l = ask.returnValue || "skip";
+    setLevel(l);
+    if (l !== "skip") loadLibrary().then((list) => start(l, list)).catch(() => {});
+  });
+  ask.addEventListener("click", (e) => {
+    const r = ask.getBoundingClientRect();
+    if (e.target === ask && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) ask.close("skip");
+  });
+  ask.showModal();
+  ask.querySelector(".answers button").focus();
+}
