@@ -4,6 +4,7 @@ import {
   createGrid, emptyState, countLoops, generate, gcd, computeOrbits, rowLayout,
 } from "../brand-site/js/kolam-engine.js";
 import { analyse } from "../brand-site/js/kolam-math.js";
+import { walk, pieces } from "../brand-site/js/kolam-walk.js";
 
 let fail = 0;
 const ok = (cond, msg) => { if (!cond) { fail++; console.log("FAIL", msg); } };
@@ -86,7 +87,17 @@ for (const kind of [(k) => !k.shape, (k) => k.shape === "diamond", (k) => k.shap
   try { analyse(g, bitsOf(k.g), k.sym); } catch (e) { ok(false, `analyse Nº ${k.id}: ${e.message}`); }
 }
 
-// 7. Studio links carry every shape (the pattern in js/lib-data.js).
+// 7. Learning in pieces: on every kolam the pieces draw the whole line, each step exactly once.
+for (const k of lib) {
+  const g = createGrid(k.w ?? k.n, k.h ?? k.n, { shape: k.shape }), loops = walk(g, bitsOf(k.g));
+  const p = pieces(g, loops, { tilted: !!g.tilt || (!g.shape && g.W === g.H), target: 8 });
+  const seen = new Map();
+  for (const st of p.strokes) for (let j = st.a; j < st.b; j++) { const key = st.li + ":" + (j % loops[st.li].k); seen.set(key, (seen.get(key) || 0) + 1); }
+  const K = loops.reduce((a, l) => a + l.k, 0);
+  ok(seen.size === K && [...seen.values()].every((v) => v === 1), `Nº ${k.id}: pieces miss or repeat a step`);
+}
+
+// 8. Studio links carry every shape (the pattern in js/lib-data.js).
 const hash = /^s-(\d+)-(\d+)-([a-z0-9]+)-([0-9a-f]+)(?:-(diamond|(?:rows|idukku)(?:-\d+)+))?$/;
 for (const s of ["s-3-3-d2-100-rows-2-3-2", "s-5-5-c4-1f-diamond", "s-4-4-none-ab-idukku-3-3-3", "s-7-7-c4-1234"]) ok(hash.test(s), `hash ${s}`);
 ok(fs.readFileSync(new URL("../brand-site/js/lib-data.js", import.meta.url), "utf8").includes(hash.source.replace(/\\\//g, "/")), "lib-data.js hash pattern matches this check");

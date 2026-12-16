@@ -2,7 +2,7 @@
 import { createGrid, computeOrbits, pathD, symKind } from "./kolam-engine.js";
 import { KolamView } from "./kolam-render.js";
 import { kolamFromHash } from "./lib-data.js";
-import { walk, moves, strokes } from "./kolam-walk.js";
+import { walk, moves, strokes, pieces } from "./kolam-walk.js";
 import { KOLAM, FLOUR, HI, mountWordmark, setKolamLinks } from "./theme.js";
 import { loadLibrary, modelFor } from "./lib-data.js";
 import { icon } from "./icons.js";
@@ -45,7 +45,7 @@ function build(src) {
   view.setModel({ grid, state, ...computeOrbits(grid, "none") });
   const root = view.root;
   const layer = (attrs = {}) => svgEl("g", attrs, root);
-  const guideG = layer({ opacity: 0.16 }), doneG = layer(), curG = layer(), marksG = layer(), hotG = layer();
+  const guideG = layer({ opacity: 0.16 }), doneG = layer(), routeG = layer(), curG = layer(), marksG = layer(), hotG = layer();
   root.appendChild(view.dotsG);
   const ring = svgEl("circle", { r: 0.45, fill: "none", stroke: HI, "stroke-width": 0.09, opacity: 0 }, root);
   const head = svgEl("circle", { r: 0.2, fill: HI, opacity: 0 }, root);
@@ -59,6 +59,8 @@ function build(src) {
     l.total = l.done.getTotalLength();
     l.scale = l.total / l.cum[l.k];
     l.at = (p) => { const j = Math.min(Math.floor(p), l.k - 1), f = p - j; return (l.cum[j] + (l.cum[j + 1] - l.cum[j]) * f) * l.scale; };
+    // Length along the loop at step p, where p may run on past the end and round again (a stroke that wraps).
+    l.atU = (p) => (p <= l.k ? l.at(p) : l.total + l.at(p - l.k));
   }
   for (const e of grid.internal) {
     if (!state[e.index]) continue;
@@ -83,6 +85,13 @@ function build(src) {
     const pt = l.cur.getPointAtLength(Math.min(e, l.total - 0.001));
     head.setAttribute("cx", pt.x); head.setAttribute("cy", pt.y);
   }
+  // Show the part of a loop from length s to e (e may run past the end, round to the start).
+  function span(el, l, s, e) {
+    if (e - s < 0.01) { hide(el); return; }
+    el.setAttribute("visibility", "visible");
+    el.setAttribute("stroke-dasharray", e <= l.total + 1e-6 ? `0 ${s} ${e - s} ${1e6}` : `${e - l.total} ${s - (e - l.total)} ${l.total - s} ${1e6}`);
+  }
+  const pointAt = (l, u) => l.done.getPointAtLength(Math.min(u >= l.total ? u - l.total : u, l.total - 0.001));
   const ringAt = (pt) => { ring.setAttribute("cx", pt[0]); ring.setAttribute("cy", pt[1]); ring.setAttribute("opacity", 1); };
   function hot(dotsList) {
     hotG.replaceChildren();
@@ -107,7 +116,41 @@ function build(src) {
   // ---- Strokes ---------------------------------------------------------------------
   const N = Math.max(3, Math.min(14, Math.round(K / 12)));
   const target = Math.max(6, Math.round(K / N));
-  const S = loops.flatMap((l, li) => strokes(l.steps, target).map(([a, b]) => ({ li, a, b })));
+  // Two ways in. One line: the line cut into strokes you draw one after another without lifting
+  // your hand. In pieces: a quarter or a half at a time when the kolam has symmetry (each repeat
+  // the same shape again), otherwise a band at a time from the top, lifting your hand between strokes.
+  const LINE = loops.flatMap((l, li) => strokes(l.steps, target).map(([a, b]) => ({ li, a, b })));
+  const tilted = !!grid.tilt || (!grid.shape && grid.W === grid.H); // the board shows the grid turned 45°
+  const PIECES = K >= 24 ? pieces(grid, loops, { tilted, target }) : null;
+  let route = "line";
+  try { if (PIECES && localStorage.getItem("openkolam-route") === "pieces") route = "pieces"; } catch {}
+  let S = [];
+  function useRoute() {
+    S = route === "pieces" ? PIECES.strokes : LINE;
+    routeG.replaceChildren();
+    for (const st of S) {
+      const l = loops[st.li];
+      st.s = l.atU(st.a); st.e = l.atU(st.b);
+      st.steps = Array.from({ length: st.b - st.a }, (_, i) => l.steps[(st.a + i) % l.k]);
+      st.el = svgEl("path", { d: l.done.getAttribute("d"), fill: "none", stroke: FLOUR, "stroke-width": 0.2, "stroke-linecap": "round", "stroke-linejoin": "round", visibility: "hidden" }, routeG);
+    }
+  }
+  useRoute();
+  /** The first n strokes drawn in full, the rest not at all (and the loops' own paths put away). */
+  const strokesDone = (n) => {
+    loops.forEach((l) => { hide(l.done); hide(l.cur); });
+    S.forEach((st, i) => (i < n ? span(st.el, loops[st.li], st.s, st.e) : hide(st.el)));
+  };
+  const routePick = () => PIECES ? `<div class="route" role="group" aria-label="How to draw it">${[["line", "One line"], ["pieces", "In pieces"]].map(([r, name]) => `<button class="pill" data-r="${r}" aria-pressed="${route === r}">${name}</button>`).join("")}</div>` : "";
+  /** What the hint says for a stroke: where you are in the pieces, or the plain reminder. */
+  const note = (st) => {
+    if (route !== "pieces") return "Gold marks where the line turns.";
+    const { kind, regions } = PIECES;
+    if (kind === "bands") return `Part ${st.r + 1} of ${regions}, from the top.`;
+    const part = kind === "turn" ? "quarter" : "half";
+    if (st.r === 0) return `The first ${part}. ${kind === "turn" ? "The other three repeat it, turned." : kind === "mirror" ? "The other half mirrors it." : "The other half repeats it, upside down."}`;
+    return kind === "turn" ? `Quarter ${st.r + 1}: the first one, turned.` : kind === "mirror" ? "The second half: the first one, mirrored." : "The second half: the first one, upside down.";
+  };
   const say = (m) => {
     if (m.kind === "x") {
       const over = m.over === 0 ? "" : m.over === m.n ? (m.n === 1 ? ", crossing over your earlier line" : ", crossing over your earlier line each time") : `, crossing your earlier line ${m.over === 1 ? "once" : m.over === 2 ? "twice" : plural(m.over, "time")}`;
@@ -188,7 +231,8 @@ function build(src) {
       let cur = 0, playing = false;
       $("#title").textContent = "Watch it";
       $("#panel").innerHTML = `
-        <p class="hint">Gold marks where the line turns.</p>
+        ${routePick()}
+        <p class="hint" id="hint">Gold marks where the line turns.</p>
         <div class="player">
           <button class="ib" id="prev" aria-label="Previous stroke">${icon("step-back")}</button>
           <button class="ib play" id="play" aria-label="Play">${icon("play")}</button>
@@ -198,16 +242,22 @@ function build(src) {
         </div>
         <span class="sr" id="n" aria-live="polite"></span>
 `;
-      show(guideG, true); show(marksG, true); head.setAttribute("opacity", 1);
+      show(guideG, true); show(marksG, true); show(routeG, true); head.setAttribute("opacity", 1);
+      const drawCur = (st, p) => {
+        const l = loops[st.li];
+        span(l.cur, l, st.s, p);
+        const pt = pointAt(l, p);
+        head.setAttribute("cx", pt.x); head.setAttribute("cy", pt.y);
+      };
       const go = (i, auto = false) => {
         stop();
         cur = Math.max(0, Math.min(S.length - 1, i));
         const st = S[cur], l = loops[st.li];
-        drawUpTo(st.li, st.a);
-        curStroke(st.li, st.a, st.a);
-        ringAt(l.P[st.a]);
-        const mv = moves(l.steps, st.a, st.b);
-        hot(mv.filter((m) => m.kind === "t").map((m) => m.dot));
+        strokesDone(cur);
+        drawCur(st, st.s);
+        ringAt(l.P[st.a % l.k]);
+        hot(moves(st.steps, 0, st.steps.length).filter((m) => m.kind === "t").map((m) => m.dot));
+        $("#hint").textContent = note(st);
         $("#n").textContent = `Stroke ${cur + 1} of ${S.length}`;
         $$("#track button").forEach((b, j) => (b.className = j < cur ? "done" : j === cur ? "cur" : ""));
         if (auto) play(true);
@@ -217,7 +267,7 @@ function build(src) {
       const play = (chain = false) => {
         const st = S[cur];
         setPlaying(true);
-        animate((p) => curStroke(st.li, st.a, p), st.a, st.b, 2.2 * speed, () => {
+        animate((p) => drawCur(st, p), st.s, st.e, (2.2 * speed * (st.e - st.s)) / (st.b - st.a), () => {
           setPlaying(false);
           if (chain && cur < S.length - 1) setTimeout(() => go(cur + 1, true), 250);
           else if (cur === S.length - 1) $("#n").textContent = "Done";
@@ -251,10 +301,12 @@ function build(src) {
         l.samples = [];
         for (let len = 0; len <= l.total; len += 0.08) { const p = l.done.getPointAtLength(len); l.samples.push([len, p.x, p.y]); }
       }
-      let li = 0, len = 0, pen = null, lost = 0;
-      const lenToStep = (l, d) => { let j = 0; while (j < l.k && l.cum[j + 1] * l.scale <= d) j++; return j; };
+      // ti: the stroke being traced; u: how far along it (a length on its loop, past the end if it wraps).
+      let ti = 0, u = S[0].s, pen = null, lost = 0, fresh = false;
+      const all = S.reduce((a, st) => a + st.e - st.s, 0);
       $("#title").textContent = "Trace it";
-      $("#panel").innerHTML = String.raw`
+      $("#panel").innerHTML = `
+        ${routePick()}
         <p>Follow the line from the gold dot.</p>
         <div class="now" aria-live="polite"><span class="n" id="t-pct"></span><span id="t-next"></span></div>
         <div class="ctrl">
@@ -264,39 +316,47 @@ function build(src) {
         </div>
 `;
       goNext("Draw it", () => open("yourself"));
-      show(guideG, true); show(marksG, false); hot([]); ring.setAttribute("opacity", 0); head.setAttribute("opacity", 1);
+      show(guideG, true); show(marksG, false); show(routeG, true); hot([]); ring.setAttribute("opacity", 0); head.setAttribute("opacity", 1);
       const paint = () => {
-        const l = loops[li];
-        drawUpTo(li, 0);
-        loops.forEach((x, i) => { if (i < li) { x.done.removeAttribute("stroke-dasharray"); x.done.setAttribute("visibility", "visible"); } });
-        l.cur.setAttribute("visibility", "hidden");
-        if (len > 0.01) { l.done.setAttribute("visibility", "visible"); l.done.setAttribute("stroke-dasharray", `${len} ${1e6}`); }
-        const p = l.done.getPointAtLength(Math.min(len, l.total - 0.001));
+        const st = S[ti], l = loops[st.li];
+        strokesDone(ti);
+        span(l.done, l, st.s, u);
+        const p = pointAt(l, u);
         head.setAttribute("cx", p.x); head.setAttribute("cy", p.y);
         head.setAttribute("r", lost > 6 ? 0.3 : 0.22);
-        const doneLen = loops.slice(0, li).reduce((a, x) => a + x.total, 0) + len;
-        const all = loops.reduce((a, x) => a + x.total, 0);
-        const finished = li === loops.length - 1 && len >= l.total - 0.05;
-        $("#t-pct").textContent = finished ? "Traced." : `${Math.round((100 * doneLen) / all)}%`;
+        // In pieces, the ring marks where the next stroke starts once you have lifted your hand.
+        if (fresh) ringAt(l.P[st.a % l.k]); else ring.setAttribute("opacity", 0);
+        const done = S.slice(0, ti).reduce((a, x) => a + x.e - x.s, 0) + (u - st.s);
+        const finished = ti === S.length - 1 && u >= st.e - 0.05;
+        $("#t-pct").textContent = finished ? "Traced." : `${Math.round((100 * done) / all)}%`;
         if (finished) { $("#t-next").textContent = ""; return; }
-        const j = lenToStep(l, len);
-        const mv = moves(l.steps, j, Math.min(l.k, j + 4))[0];
+        if (fresh) { $("#t-next").textContent = "Lift your hand. Start at the ring."; return; }
+        let j = 0;
+        while (j < st.steps.length - 1 && l.atU(st.a + j + 1) <= u) j++;
+        const mv = moves(st.steps, j, Math.min(st.steps.length, j + 4))[0];
         $("#t-next").textContent = lost > 6 ? "Back to the gold dot." : mv ? (mv.kind === "x" ? "Straight" : `Turn ${mv.dir}`) : "";
       };
       const toLocal = (e) => new DOMPoint(e.clientX, e.clientY).matrixTransform(root.getScreenCTM().inverse());
       const follow = (e) => {
         if (!pen) return;
-        const q = toLocal(e), l = loops[li];
+        const q = toLocal(e), st = S[ti], l = loops[st.li];
         let best = null, bd = 0.75 * 0.75;
         for (const [d, x, y] of l.samples) {
-          if (d < len - 0.3) continue;
-          if (d > len + 2.6) break;
+          const du = d < st.s - 1e-6 ? d + l.total : d; // past the end of the loop, for a stroke that wraps
+          if (du < u - 0.3 || du > u + 2.6 || du > st.e + 1e-6) continue;
           const dd = (x - q.x) ** 2 + (y - q.y) ** 2;
-          if (dd < bd) { bd = dd; best = d; }
+          if (dd < bd) { bd = dd; best = du; }
         }
-        if (best !== null && best > len) { len = best; lost = 0; }
-        else if (best === null) lost++;
-        if (len >= l.total - 0.2) { len = l.total; if (li < loops.length - 1) { li++; len = 0; } }
+        if (best !== null && best > u) { u = best; lost = 0; fresh = false; }
+        else if (best === null && !fresh) lost++;
+        if (u >= st.e - 0.2) {
+          u = st.e;
+          if (ti < S.length - 1) {
+            ti++; u = S[ti].s;
+            // On one line the next stroke starts where this one ended; in pieces the hand lifts.
+            fresh = route === "pieces";
+          }
+        }
         paint();
       };
       const svg = view.svg;
@@ -316,7 +376,7 @@ function build(src) {
       };
       $("#t-guide").addEventListener("change", (e) => { show(guideG, e.target.checked); paint(); });
       $("#t-marks").addEventListener("change", (e) => show(marksG, e.target.checked));
-      $("#t-again").addEventListener("click", () => { li = 0; len = 0; lost = 0; paint(); });
+      $("#t-again").addEventListener("click", () => { ti = 0; u = S[0].s; lost = 0; fresh = false; paint(); });
       paint();
     },
     practise() {
@@ -480,8 +540,17 @@ function build(src) {
     $("#title").classList.toggle("sr", main);
     $("#lesson").classList.toggle("extra", !main);
     $("#go").replaceChildren();
+    show(routeG, false);
     STEPS[name]();
   }
+  $("#panel").onclick = (e) => {
+    const b = e.target.closest("[data-r]");
+    if (!b || b.dataset.r === route) return;
+    route = b.dataset.r;
+    try { localStorage.setItem("openkolam-route", route); } catch {}
+    useRoute();
+    open(names[si]);
+  };
   for (const host of [$(".steps"), $(".more")]) host.addEventListener("click", (e) => { const b = e.target.closest("button[data-step]"); if (b) open(b.dataset.step); });
   document.addEventListener("keydown", (e) => { if (!e.ctrlKey && !e.metaKey && !e.altKey) keys?.(e); });
   open("draw");
