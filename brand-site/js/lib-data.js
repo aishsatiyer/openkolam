@@ -3,6 +3,8 @@ import { createGrid, computeOrbits } from "./kolam-engine.js";
 
 export const SYM_NAME = { c4: "4-fold", d2: "mirror", c2: "2-fold", none: "free" };
 export const pad3 = (n) => String(n).padStart(3, "0");
+/** "2-3-2" for a kolam on rows of dots, with "staggered" when each row sits in the gaps of the next. */
+export const rowsName = (shape) => { const m = /^(rows|idukku)-(.+)$/.exec(shape || ""); return m ? m[2] + (m[1] === "idukku" ? " staggered" : "") : ""; };
 
 let cache = null;
 export function loadLibrary() {
@@ -36,7 +38,7 @@ export async function kolamFromHash(hash = location.hash) {
     const k = (await loadLibrary()).find((x) => x.id === +m[1]);
     if (k) return { shape: k.shape, w: k.w ?? k.n, h: k.h ?? k.n, sym: k.sym, hex: k.g, title: `Kolam Nº ${pad3(k.id)}`, hash: `#k-${k.id}`, studio: `index.html#k-${k.id}` };
   }
-  m = h.match(/^s-(\d+)-(\d+)-([a-z0-9]+)-([0-9a-f]+)(?:-(diamond))?$/);
+  m = h.match(/^s-(\d+)-(\d+)-([a-z0-9]+)-([0-9a-f]+)(?:-(diamond|(?:rows|idukku)(?:-\d+)+))?$/);
   if (m) return { shape: m[5], w: +m[1], h: +m[2], sym: SYMS.includes(m[3]) ? m[3] : "none", hex: m[4], title: "Your kolam", hash: "#" + h, studio: "index.html" };
   return { w: 3, h: 3, sym: "c4", hex: "184c", title: "Kolam Nº 001", hash: "#k-1", studio: "index.html#k-1" };
 }

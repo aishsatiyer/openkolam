@@ -139,7 +139,11 @@ function build(src) {
     dots() {
       $("#title").textContent = `Set ${grid.dots.length} dots`;
       $("#panel").innerHTML = `
-        ${grid.shape
+        ${grid.rows
+          ? `<p>Every kolam starts with pulli, the dots. This one has ${grid.dots.length}, in rows of</p>
+        <p class="rows">${grid.rows.join("·")}</p>
+        <p>${grid.tilt ? "Set each row so its dots sit in the gaps of the row above, half a step along." : "Set each row under the one above, every dot directly over the one beneath."} Keep the spacing even: the line has to fit between every pair of neighbouring dots.</p>`
+          : grid.shape
           ? `<p>Every kolam starts with pulli, the dots. This one has ${grid.dots.length}, set as a diamond in rows of</p>
         <p class="rows">${[...new Set(grid.dots.map((d) => d[1]))].map((y) => grid.dots.filter((d) => d[1] === y).length).join("·")}</p>
         <p>Put the longest row across the middle, then the shorter rows above and below it, each dot sitting directly over the one beneath. Keep the spacing even: the line has to fit between every pair of neighbouring dots.</p>`

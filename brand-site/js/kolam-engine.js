@@ -35,14 +35,59 @@ const SIDES = [
 ];
 
 /**
+ * Dots set out in rows, written the way kolam books write them: "2-3-2" is a row of 2,
+ * a row of 3, a row of 2.
+ *   rows-2-3-2    straight (ner pulli): every dot sits directly over the one below. A row
+ *                 is centred on the longest when it can be, otherwise it starts at the left.
+ *   idukku-2-3-2  staggered (idukku pulli): every dot sits over a gap of the next row.
+ *                 Staggered dots are a square grid turned 45°, so the engine works on the
+ *                 square grid and the drawing is turned back (grid.tilt).
+ * Returns { w, h, cells: [[i, j]], rows, tilt } or null if it is not a row pattern.
+ */
+export function rowLayout(shape) {
+  const m = /^(rows|idukku)((?:-\d+)+)$/.exec(shape || "");
+  if (!m) return null;
+  const rows = m[2].slice(1).split("-").map(Number);
+  if (!rows.length || rows.some((n) => !(n >= 1 && n <= 12))) return null;
+  const cells = [];
+  if (m[1] === "rows") {
+    const w = Math.max(...rows);
+    rows.forEach((n, j) => { const off = (w - n) % 2 ? 0 : (w - n) / 2; for (let i = 0; i < n; i++) cells.push([off + i, j]); });
+    return { w, h: rows.length, cells, rows, tilt: false };
+  }
+  // Staggered: row r has dots at x = −(n−1), …, n−1 in steps of 2 (centred), nudged by one
+  // where needed so that neighbouring rows interleave; then (x, r) → (u, v) = ((x+r)/2, (r−x)/2).
+  const g = (rows[0] - 1) % 2;
+  const pts = [];
+  let turn = 1; // rows that must move a step go right and left in turn, to stay balanced
+  rows.forEach((n, r) => {
+    const want = (r + rows[0] - 1) % 2, shift = (n - 1) % 2 === want ? 0 : (turn = -turn, -turn);
+    for (let k = 0; k < n; k++) { const x = -(n - 1) + 2 * k + shift + g; pts.push([(x + r) / 2, (r - x) / 2]); }
+  });
+  const u0 = Math.min(...pts.map((p) => p[0])), v0 = Math.min(...pts.map((p) => p[1]));
+  for (const [u, v] of pts) cells.push([u - u0, v - v0]);
+  return { w: Math.max(...cells.map((c) => c[0])) + 1, h: Math.max(...cells.map((c) => c[1])) + 1, cells, rows, tilt: true };
+}
+
+/** The grid a shape needs: [w, h] (the size of the square grid that holds it). */
+export function shapeSize(shape, w, h = w) {
+  const L = rowLayout(shape);
+  return L ? [L.w, L.h] : [w, h];
+}
+
+/**
  * A w × h grid of dots. With { shape: "diamond" } (w = h, odd) only the dots within
- * |i − c| + |j − c| ≤ c are set: the traditional rows 1·3·5·3·1. A gap next to a missing
- * dot acts like the border: the line turns back there.
+ * |i − c| + |j − c| ≤ c are set: the traditional rows 1·3·5·3·1. With a row pattern
+ * (see rowLayout) only those dots are set. A gap next to a missing dot acts like the
+ * border: the line turns back there.
  */
 export function createGrid(w, h = w, { shape } = {}) {
+  const L = rowLayout(shape);
+  if (L) { w = L.w; h = L.h; }
   const W = 2 * w, H = 2 * h, c = (w - 1) / 2;
   const present = new Uint8Array(w * h);
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) present[j * w + i] = shape === "diamond" ? +(Math.abs(i - c) + Math.abs(j - c) <= c) : 1;
+  if (L) for (const [i, j] of L.cells) present[j * w + i] = 1;
+  else for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) present[j * w + i] = shape === "diamond" ? +(Math.abs(i - c) + Math.abs(j - c) <= c) : 1;
   const has = (i, j) => i >= 0 && j >= 0 && i < w && j < h && present[j * w + i] === 1;
   const segCount = w * h * 4;
   const portCount = segCount * 2;
@@ -93,7 +138,7 @@ export function createGrid(w, h = w, { shape } = {}) {
   const dots = [];
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (has(i, j)) dots.push([2 * i + 1, 2 * j + 1]);
 
-  return { w, h, W, H, shape, present, segCount, portCount, px, py, edges, internal, keyIndex, dots };
+  return { w, h, W, H, shape, present, segCount, portCount, px, py, edges, internal, keyIndex, dots, rows: L ? L.rows : null, tilt: !!(L && L.tilt) };
 }
 
 export function emptyState(grid) {
@@ -144,8 +189,31 @@ export function countLoops(grid, state) {
 
 // ---- Symmetry -------------------------------------------------------------
 
+const OPS = (W, H) => ({
+  id: (x, y) => [x, y], r90: (x, y) => [W - y, x], r180: (x, y) => [W - x, H - y], r270: (x, y) => [y, W - x],
+  mx: (x, y) => [W - x, y], my: (x, y) => [x, H - y], tr: (x, y) => [y, x], at: (x, y) => [W - y, W - x],
+});
+
+/** Does this move carry every dot and every gap of the grid onto the grid? */
+export function keepsGrid(grid, op) {
+  const dots = new Set(grid.dots.map((d) => d + ""));
+  return grid.dots.every(([x, y]) => dots.has(op(x, y) + "")) && grid.internal.every((e) => grid.keyIndex.has(op(e.x, e.y).join(",")));
+}
+
 function symOps(grid, sym) {
   const { W, H } = grid;
+  if (grid.rows) {
+    // A row layout keeps only some of the square's moves; take the largest group of the
+    // kind asked for that it allows (a mirror may be an axis or a diagonal).
+    const o = OPS(W, H), sq = W === H;
+    const choices = {
+      c4: [sq && ["id", "r90", "r180", "r270"], ["id", "r180"]],
+      d2: [["id", "mx", "my", "r180"], sq && ["id", "tr", "at", "r180"], ["id", "mx"], ["id", "my"], sq && ["id", "tr"], sq && ["id", "at"]],
+      c2: [["id", "r180"]],
+    }[sym] || [];
+    for (const names of choices) if (names && names.every((n) => keepsGrid(grid, o[n]))) return names.map((n) => o[n]);
+    return [o.id];
+  }
   const id = (x, y) => [x, y];
   const r90 = (x, y) => [W - y, x];
   const r180 = (x, y) => [W - x, H - y];
@@ -164,6 +232,10 @@ function symOps(grid, sym) {
 }
 
 export function normalizeSymmetry(grid, sym) {
+  if (grid.rows) {
+    const n = symOps(grid, sym).length;
+    return n === 1 ? "none" : sym === "c4" && n === 2 ? "c2" : sym;
+  }
   if (grid.w !== grid.h && (sym === "c4" || sym === "d4")) return sym === "c4" ? "c2" : "d2";
   return sym || "none";
 }
@@ -202,9 +274,9 @@ export function flipOrbit(state, orbit) {
  * in which case we restart from fresh randomness; the best result is kept).
  */
 export function generate({
-  w = 7, h = w, seed = 1, symmetry = "c4", density = 0.4, singleLoop = true, attempts = 60,
+  w = 7, h = w, seed = 1, symmetry = "c4", density = 0.4, singleLoop = true, attempts = 60, shape, grid: given,
 } = {}) {
-  const grid = createGrid(w, h);
+  const grid = given || createGrid(w, h, { shape });
   const sym = computeOrbits(grid, symmetry);
   const rand = mulberry32(seed);
   let best = null;

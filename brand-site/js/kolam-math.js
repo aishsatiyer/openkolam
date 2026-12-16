@@ -1,6 +1,6 @@
 // Exact analysis of a kolam on a w × h pulli grid (mirror-curve model).
 // Every number here is computed from the state; identities are checked, not assumed.
-import { trace, gcd, countLoops, emptyState, computeOrbits } from "./kolam-engine.js";
+import { trace, gcd, countLoops, emptyState, computeOrbits, keepsGrid } from "./kolam-engine.js";
 
 // The symmetries of the grid, as maps on doubled coordinates.
 export function gridOps(grid) {
@@ -15,7 +15,8 @@ export function gridOps(grid) {
     ["s_d", "reflect in the main diagonal", (x, y) => [y, x]],
     ["s_a", "reflect in the anti-diagonal", (x, y) => [W - y, W - x]],
   ];
-  return grid.w === grid.h ? all : [all[0], all[2], all[4], all[5]];
+  const ops = grid.w === grid.h ? all : [all[0], all[2], all[4], all[5]];
+  return grid.rows ? ops.filter(([, , op]) => keepsGrid(grid, op)) : ops;
 }
 
 export function transform(grid, state, op) {

@@ -68,12 +68,12 @@ function newKolam() {
 }
 function start(level, list) {
   if (level === "new") {
-    easy = list.filter((k) => k.easy || (k.shape && k.n <= 5 && k.sym !== "none"));
+    easy = list.filter((k) => k.easy || (k.shape === "diamond" && k.n <= 5 && k.sym !== "none"));
     const k = list.find((x) => x.easy && x.w === 2 && x.h === 1);
     showLib(k);
     view.model.libId = k.id;
   } else if (level === "some") {
-    const k = list.find((x) => x.shape && x.n === 5 && x.sym === "c4");
+    const k = list.find((x) => x.shape === "diamond" && x.n === 5 && x.sym === "c4");
     showLib(k);
   } else if (level === "many") {
     state.n = 9;
@@ -135,7 +135,7 @@ if (fromLib) {
     .then((list) => {
       const k = list.find((x) => x.id === fromLib);
       if (!k) return draw();
-      if (level === "new") easy = list.filter((x) => x.easy || (x.shape && x.n <= 5 && x.sym !== "none"));
+      if (level === "new") easy = list.filter((x) => x.easy || (x.shape === "diamond" && x.n <= 5 && x.sym !== "none"));
       showLib(k);
     })
     .catch(() => draw());

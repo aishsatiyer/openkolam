@@ -96,6 +96,15 @@ export class KolamView {
       const cx = W / 2, cy = H / 2;
       this.root.setAttribute("transform", `rotate(45 ${cx} ${cy})`);
       this.svg.setAttribute("viewBox", `${cx - hx - p} ${cy - hx - p} ${2 * (hx + p)} ${2 * (hx + p)}`);
+    } else if (this.model.grid.rows) {
+      // Fit the box to the dots; staggered rows are the square grid turned 45°.
+      const { dots, tilt } = this.model.grid, cx = W / 2, cy = H / 2, s = Math.SQRT1_2;
+      const pts = dots.flatMap(([x, y]) => [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]])
+        .map(([x, y]) => tilt ? [cx + (x - cx - (y - cy)) * s, cy + (x - cx + (y - cy)) * s] : [x, y]);
+      const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+      const x0 = Math.min(...xs) - p, y0 = Math.min(...ys) - p;
+      if (tilt) this.root.setAttribute("transform", `rotate(45 ${cx} ${cy})`); else this.root.removeAttribute("transform");
+      this.svg.setAttribute("viewBox", `${x0} ${y0} ${Math.max(...xs) + p - x0} ${Math.max(...ys) + p - y0}`);
     } else {
       this.root.removeAttribute("transform");
       this.svg.setAttribute("viewBox", `${-p} ${-p} ${W + 2 * p} ${H + 2 * p}`);
@@ -121,7 +130,7 @@ export class KolamView {
     const M = { arisi: ["grain", 1, 1], podi: ["fine", 0.85, 0.9], fine: [null, 1, 0.85], maavu: ["wet", 1.35, 1.3], chalk: ["chalk", 1.05, 1], marker: [null, 0.82, 0.95], semman: ["grain", 1, 1], colour: ["grain", 1.1, 1], plain: [null, 1, 1] }[med] || ["grain", 1, 1];
     const sw = o.stroke * M[1], dr = o.dotR * M[2];
     if (med === "colour") for (const [k, v] of Object.entries({ x1: 0, y1: grid.H, x2: grid.W, y2: 0 })) this.rainbow.setAttribute(k, v);
-    const centre = o.ornament && grid.w % 2 && grid.h % 2 ? grid.W / 2 + "," + grid.H / 2 : "";
+    const centre = o.ornament && grid.w % 2 && grid.h % 2 && grid.dots.some(([x, y]) => x === grid.W / 2 && y === grid.H / 2) ? grid.W / 2 + "," + grid.H / 2 : "";
     if (o.showDots !== false) for (const [x, y] of grid.dots) if (x + "," + y !== centre) {
       if (med === "semman") el("circle", { cx: x, cy: y, r: dr * 1.9, fill: o.semman || "#b5432a" }, this.dotsG);
       el("circle", { cx: x, cy: y, r: dr, fill: med === "rangoli" ? "#fffaf0" : med === "colour" ? o.loopColors[1] || o.dot : o.dot }, this.dotsG);
@@ -185,7 +194,12 @@ export class KolamView {
     const fill = COLOURS[(h >>> 4) % COLOURS.length];
     const edge = o.line, sw = o.stroke * 0.45, dot = o.dotR;
     const W = grid.W, H = grid.H, cx0 = W / 2, cy0 = H / 2;
-    const tips = grid.shape ? [[W / 2, 1], [W - 1, H / 2], [W / 2, H - 1], [1, H / 2]] : [[1, 1], [W - 1, 1], [1, H - 1], [W - 1, H - 1]];
+    // The outermost dots: the four corners, the diamond's four points, or for rows the dots
+    // furthest out on the two diagonals (on staggered rows, furthest up, down and to the sides).
+    const far = (f) => grid.dots.reduce((a, d) => (f(d) > f(a) ? d : a));
+    const tips = grid.shape === "diamond" ? [[W / 2, 1], [W - 1, H / 2], [W / 2, H - 1], [1, H / 2]]
+      : grid.rows ? [far(([x, y]) => x - y), far(([x, y]) => x + y), far(([x, y]) => y - x), far(([x, y]) => -x - y)]
+      : [[1, 1], [W - 1, 1], [1, H - 1], [W - 1, H - 1]];
     const out = (x, y) => Math.atan2(y - cy0, x - cx0);
     const at = (x, y, a, r) => [x + Math.cos(a) * r, y + Math.sin(a) * r];
     const leaf = (cx, cy, ang, from, len, wid, f = fill) => {

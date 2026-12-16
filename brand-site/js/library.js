@@ -1,5 +1,5 @@
 import { KolamView } from "./kolam-render.js";
-import { loadLibrary, modelFor, pad3 } from "./lib-data.js";
+import { loadLibrary, modelFor, pad3, rowsName } from "./lib-data.js";
 import { KOLAM, mountWordmark, getLevel } from "./theme.js";
 import { levelDots } from "./difficulty.js";
 
@@ -16,7 +16,8 @@ function apply() {
   let shown = 0;
   for (const a of $$(".grid a")) {
     const k = list[+a.dataset.i];
-    const ok = (filter.size === "all" || (filter.size === "easy" ? !!k.easy : filter.size === "diamond" ? !!k.shape : !k.easy && !k.shape && String(k.n) === filter.size)) && (filter.sym === "all" || k.sym === filter.sym) && (filter.lv === "all" || String(k.lv) === filter.lv);
+    const kind = k.shape ? k.shape.split("-")[0] : "";
+    const ok = (filter.size === "all" || (filter.size === "easy" ? !!k.easy : filter.size === "diamond" || filter.size === "rows" || filter.size === "idukku" ? kind === filter.size : !k.easy && !k.shape && String(k.n) === filter.size)) && (filter.sym === "all" || k.sym === filter.sym) && (filter.lv === "all" || String(k.lv) === filter.lv);
     a.hidden = !ok;
     if (ok) shown++;
   }
@@ -45,7 +46,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenus
 // Plain by default; Decorate dresses every kolam, each in its own way.
 let decorate = false;
 // Small kolams get more room round them, so a single dot does not fill the whole card.
-const padFor = (k) => (decorate ? 2 : 0.9) + Math.max(0, 3 - Math.max(k.w ?? k.n, k.h ?? k.n)) * 0.9;
+const padFor = (k) => (decorate ? 2 : 0.9) + (rowsName(k.shape) ? 0.9 : Math.max(0, 3 - Math.max(k.w ?? k.n, k.h ?? k.n)) * 0.9);
 
 function build(data) {
   list = data;
@@ -71,7 +72,10 @@ function build(data) {
   // The easiest first: every one-line kolam on up to six dots. Then the square grids.
   const groups = [["First kolams", list.filter((k) => k.easy), "all "]];
   const rowsOf = (n) => { const r = (n - 1) / 2; return Array.from({ length: n }, (_, j) => 2 * (r - Math.abs(j - r)) + 1).join("·"); };
-  for (const n of [...new Set(list.filter((k) => k.shape).map((k) => k.n))]) groups.push([rowsOf(n), list.filter((k) => k.shape && k.n === n), n <= 5 ? "all " : "four-fold, all "]);
+  const isRows = (k, kind) => (k.shape || "").startsWith(kind + "-");
+  groups.push(["Rows of dots", list.filter((k) => isRows(k, "rows")), ""]);
+  groups.push(["Staggered rows", list.filter((k) => isRows(k, "idukku")), ""]);
+  for (const n of [...new Set(list.filter((k) => k.shape === "diamond").map((k) => k.n))]) groups.push([rowsOf(n), list.filter((k) => k.shape === "diamond" && k.n === n), n <= 5 ? "all " : "four-fold, all "]);
   for (const n of [...new Set(list.filter((k) => !k.easy && !k.shape).map((k) => k.n))]) groups.push([`${n} × ${n}`, list.filter((k) => !k.easy && !k.shape && k.n === n), n === 3 ? "all " : ""]);
   for (const [title, items, all] of groups) {
     const sec = document.createElement("section");
@@ -81,8 +85,8 @@ function build(data) {
       const a = document.createElement("a");
       a.href = `index.html#k-${k.id}`;
       a.dataset.i = list.indexOf(k);
-      a.setAttribute("aria-label", `Nº ${k.id}, ${k.shape ? "diamond of " + k.n + " rows" : `${k.w ?? k.n} by ${k.h ?? k.n} dots`}, level ${k.lv} of 5, ${SYM[k.sym]}. Open in the studio.`);
-      a.innerHTML = `<div class="art"></div><div class="cap"><b>Nº ${pad3(k.id)}</b><span class="meta">${levelDots(k.lv)}<span>${k.loops ? k.loops + " loops" : SYM[k.sym]}</span></span></div>`;
+      a.setAttribute("aria-label", `Nº ${k.id}, ${rowsName(k.shape) ? "dots in rows of " + rowsName(k.shape) : k.shape ? "diamond of " + k.n + " rows" : `${k.w ?? k.n} by ${k.h ?? k.n} dots`}, level ${k.lv} of 5, ${SYM[k.sym]}. Open in the studio.`);
+      a.innerHTML = `<div class="art"></div><div class="cap"><b>Nº ${pad3(k.id)}</b><span class="meta">${levelDots(k.lv)}<span>${rowsName(k.shape) ? rowsName(k.shape).split(" ")[0] : k.loops ? k.loops + " loops" : SYM[k.sym]}</span></span></div>`;
       a.addEventListener("mouseenter", () => a._view?.play(Math.min(3.2, 0.9 + k.n * 0.25)));
       grid.append(a);
       drawIO.observe(a);
