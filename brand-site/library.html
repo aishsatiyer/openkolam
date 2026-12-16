@@ -55,6 +55,15 @@ h2 span{color:var(--soft);font-weight:400;font-size:16px;margin-left:10px}
 .cap span{color:var(--soft)}
 .cap .meta{display:inline-flex;align-items:center;gap:10px}
 footer{padding:48px 0 36px;color:var(--soft)}
+.pages{display:flex;flex-wrap:wrap;align-items:center;gap:0 2px;margin:36px 0 0}
+.pages:empty{display:none}
+.pages .gap{min-width:28px;text-align:center;color:var(--soft)}
+.pages .step{padding:0 14px}
+.pages .step:first-child{margin-left:-12px}
+.pages .step:last-child{margin-left:8px}
+.pages .pill[disabled]{opacity:.35;cursor:default}
+.pages .where{display:none;color:var(--soft);margin:0 auto}
+@media(max-width:560px){.pages .pill:not(.step),.pages .gap{display:none}.pages .where{display:inline}.pages .step:last-child{margin:0 -12px 0 0}}
 </style>
 </head>
 <body>
@@ -84,6 +93,7 @@ footer{padding:48px 0 36px;color:var(--soft)}
   </div>
 
   <div id="groups"></div>
+  <nav class="pages" id="pages" aria-label="Pages"></nav>
   <footer>Every kolam here was checked by the engine: every dot inside the line.</footer>
 </main>
 

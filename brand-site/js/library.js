@@ -12,19 +12,54 @@ mountWordmark();
 
 const filter = { size: "all", sym: "all", lv: "all" };
 let list = [];
+// 48 kolams a page: eight rows of six on a wide screen, and it still divides into rows of 2, 3 and 4.
+const PER = 48;
+let page = Math.max(1, +new URLSearchParams(location.search).get("page") || 1);
 
-function apply() {
-  let shown = 0;
-  for (const a of $$(".grid a")) {
-    const k = list[+a.dataset.i];
+const matches = (k) => {
     const kind = k.shape ? k.shape.split("-")[0] : "";
     const ok = (filter.size === "all" || (filter.size === "easy" ? !!k.easy : filter.size === "diamond" || filter.size === "rows" || filter.size === "idukku" ? kind === filter.size : !k.easy && !k.shape && String(k.n) === filter.size)) && (filter.sym === "all" || symKind(k.sym) === filter.sym) && (filter.lv === "all" || String(k.lv) === filter.lv);
-    a.hidden = !ok;
-    if (ok) shown++;
-  }
+  return ok;
+};
+
+/** Show the kolams that pass the filters, one page of them, and the page numbers. */
+function apply() {
+  const cards = $$(".grid a"), hits = cards.filter((a) => matches(list[+a.dataset.i]));
+  const pages = Math.max(1, Math.ceil(hits.length / PER));
+  page = Math.min(Math.max(1, page), pages);
+  const from = (page - 1) * PER, on = new Set(hits.slice(from, from + PER));
+  for (const a of cards) a.hidden = !on.has(a);
   for (const s of $$("#groups section")) s.hidden = !$$("a:not([hidden])", s).length;
-  $("#shown").textContent = shown === list.length ? `${shown} kolams` : `${shown} of ${list.length}`;
+  const of = hits.length === list.length ? `${list.length} kolams` : `${hits.length} of ${list.length}`;
+  $("#shown").textContent = pages > 1 ? `${from + 1}–${from + on.size} of ${hits.length === list.length ? list.length + " kolams" : hits.length + " found"}` : of;
+  drawPages(pages);
+  const url = new URL(location.href);
+  if (page > 1) url.searchParams.set("page", page); else url.searchParams.delete("page");
+  history.replaceState(null, "", url);
 }
+
+/** Previous, the page numbers (the first, the last and the two either side of this one), Next.
+ *  On a phone the numbers give way to "Page 6 of 12". */
+function drawPages(pages) {
+  const nav = $("#pages");
+  if (pages < 2) { nav.replaceChildren(); return; }
+  const nums = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, pages])].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
+  let html = `<button class="pill step" data-p="${page - 1}"${page === 1 ? " disabled" : ""}>Previous</button>`;
+  nums.forEach((n, i) => {
+    if (i && n - nums[i - 1] > 1) html += `<span class="gap" aria-hidden="true">…</span>`;
+    html += `<button class="pill${n === page ? " on" : ""}" data-p="${n}"${n === page ? ' aria-current="page"' : ""} aria-label="Page ${n}">${n}</button>`;
+  });
+  html += `<span class="where">Page ${page} of ${pages}</span>`;
+  html += `<button class="pill step" data-p="${page + 1}"${page === pages ? " disabled" : ""}>Next</button>`;
+  nav.innerHTML = html;
+}
+$("#pages").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-p]");
+  if (!b || b.disabled) return;
+  page = +b.dataset.p;
+  apply();
+  scrollTo({ top: $(".top").getBoundingClientRect().top + scrollY - 90 });
+});
 for (const b of $$("#f-lv [data-v]")) if (b.dataset.v !== "all") b.innerHTML = levelDots(+b.dataset.v);
 const closeMenus = (except) => { for (const m of $$(".menu")) if (m !== except) { m.hidden = true; m.previousElementSibling.setAttribute("aria-expanded", "false"); } };
 const showChoice = (menu) => { const on = $(":scope > .pill.on", menu); menu.previousElementSibling.querySelector(".v").innerHTML = on.innerHTML; };
@@ -36,6 +71,7 @@ for (const [id, key] of [["#f-size", "size"], ["#f-lv", "lv"], ["#f-sym", "sym"]
     const b = e.target.closest("button[data-v]");
     if (!b) return;
     filter[key] = b.dataset.v;
+    page = 1;
     for (const x of $$(`${id} button`)) x.classList.toggle("on", x === b);
     showChoice(menu); closeMenus(); btn.focus();
     apply();
@@ -98,8 +134,13 @@ function build(data) {
   apply();
   // Open where the visitor's level begins: a few kolams drawn, the diamonds; many, the big grids.
   const at = { some: "1·3·5·3·1", many: "7 × 7" }[getLevel()];
-  const sec = at && !location.hash && host.querySelector(`[data-group="${at}"]`);
-  if (sec) scrollTo({ top: sec.getBoundingClientRect().top + scrollY - 110 });
+  const sec = at && !location.hash && !location.search.includes("page=") && host.querySelector(`[data-group="${at}"]`);
+  if (sec) {
+    // Turn to the page where that group starts, then bring it into view.
+    page = Math.floor($$(".grid a").indexOf($("a", sec)) / PER) + 1;
+    apply();
+    scrollTo({ top: sec.getBoundingClientRect().top + scrollY - 110 });
+  }
 }
 
 loadLibrary().then(build).catch(() => ($("#shown").textContent = "The library could not load."));
