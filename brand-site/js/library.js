@@ -2,7 +2,7 @@ import { KolamView } from "./kolam-render.js";
 import { symKind } from "./kolam-engine.js";
 import { loadLibrary, modelFor, pad3, rowsName } from "./lib-data.js";
 import { KOLAM, mountWordmark, getLevel } from "./theme.js";
-import { levelDots } from "./difficulty.js";
+import { levelDots, duration } from "./difficulty.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -10,7 +10,9 @@ const SYM = { c4: "Turning", d2: "Mirror", c2: "Half-turn", none: "Free" };
 
 mountWordmark();
 
-const filter = { size: "all", sym: "all", lv: "all" };
+const filter = { size: "all", sym: "all", lv: "all", time: "all" };
+// Drawing time, in seconds, for each choice of the Time filter.
+const TIMES = { short: [0, 60], mid: [60, 180], long: [180, Infinity] };
 let list = [];
 // 48 kolams a page: eight rows of six on a wide screen, and it still divides into rows of 2, 3 and 4.
 const PER = 48;
@@ -18,7 +20,8 @@ let page = Math.max(1, +new URLSearchParams(location.search).get("page") || 1);
 
 const matches = (k) => {
     const kind = k.shape ? k.shape.split("-")[0] : "";
-    const ok = (filter.size === "all" || (filter.size === "easy" ? !!k.easy : filter.size === "diamond" || filter.size === "rows" || filter.size === "idukku" ? kind === filter.size : !k.easy && !k.shape && String(k.n) === filter.size)) && (filter.sym === "all" || symKind(k.sym) === filter.sym) && (filter.lv === "all" || String(k.lv) === filter.lv);
+    const ok = (filter.size === "all" || (filter.size === "easy" ? !!k.easy : filter.size === "diamond" || filter.size === "rows" || filter.size === "idukku" ? kind === filter.size : !k.easy && !k.shape && String(k.n) === filter.size)) && (filter.sym === "all" || symKind(k.sym) === filter.sym) && (filter.lv === "all" || String(k.lv) === filter.lv)
+    && (filter.time === "all" || (k.t >= TIMES[filter.time][0] && k.t < TIMES[filter.time][1]));
   return ok;
 };
 
@@ -63,7 +66,7 @@ $("#pages").addEventListener("click", (e) => {
 for (const b of $$("#f-lv [data-v]")) if (b.dataset.v !== "all") b.innerHTML = levelDots(+b.dataset.v);
 const closeMenus = (except) => { for (const m of $$(".menu")) if (m !== except) { m.hidden = true; m.previousElementSibling.setAttribute("aria-expanded", "false"); } };
 const showChoice = (menu) => { const on = $(":scope > .pill.on", menu); menu.previousElementSibling.querySelector(".v").innerHTML = on.innerHTML; };
-for (const [id, key] of [["#f-size", "size"], ["#f-lv", "lv"], ["#f-sym", "sym"]]) {
+for (const [id, key] of [["#f-size", "size"], ["#f-lv", "lv"], ["#f-time", "time"], ["#f-sym", "sym"]]) {
   const menu = $(id), btn = menu.previousElementSibling;
   showChoice(menu);
   btn.addEventListener("click", () => { const open = menu.hidden; closeMenus(); menu.hidden = !open; btn.setAttribute("aria-expanded", String(open)); });
@@ -122,8 +125,8 @@ function build(data) {
       const a = document.createElement("a");
       a.href = `index.html#k-${k.id}`;
       a.dataset.i = list.indexOf(k);
-      a.setAttribute("aria-label", `Nº ${k.id}, ${rowsName(k.shape) ? "dots in rows of " + rowsName(k.shape) : k.shape ? "diamond of " + k.n + " rows" : `${k.w ?? k.n} by ${k.h ?? k.n} dots`}, level ${k.lv} of 5, ${SYM[symKind(k.sym)]}. Open in the studio.`);
-      a.innerHTML = `<div class="art"></div><div class="cap"><b>Nº ${pad3(k.id)}</b><span class="meta">${levelDots(k.lv)}<span>${rowsName(k.shape) ? rowsName(k.shape).split(" ")[0] : k.loops ? k.loops + " loops" : SYM[symKind(k.sym)]}</span></span></div>`;
+      a.setAttribute("aria-label", `Nº ${k.id}, ${rowsName(k.shape) ? "dots in rows of " + rowsName(k.shape) : k.shape ? "diamond of " + k.n + " rows" : `${k.w ?? k.n} by ${k.h ?? k.n} dots`}, level ${k.lv} of 5, about ${duration(k.t).replace(" s", " seconds").replace(" min", " minutes")} to draw, ${SYM[symKind(k.sym)]}. Open in the studio.`);
+      a.innerHTML = `<div class="art"></div><div class="cap"><b>Nº ${pad3(k.id)}</b><span class="meta">${levelDots(k.lv)}<span>${rowsName(k.shape) ? rowsName(k.shape).split(" ")[0] + " · " : ""}${duration(k.t)}</span></span></div>`;
       a.addEventListener("mouseenter", () => a._view?.play(Math.min(3.2, 0.9 + k.n * 0.25)));
       grid.append(a);
       drawIO.observe(a);

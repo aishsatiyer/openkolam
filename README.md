@@ -44,7 +44,7 @@ tools/              the local server, the checks, and scripts for the library an
 ```
 
 `data/library.json` is the library itself; each kolam is about 80 bytes. To add kolams on new
-row layouts, or to recompute every level after changing how difficulty is scored (run from `brand-site`):
+row layouts, or to recompute every level and drawing time after changing how they are scored (run from `brand-site`):
 
 ```
 node ../tools/add-row-kolams.mjs

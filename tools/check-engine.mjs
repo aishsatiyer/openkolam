@@ -78,6 +78,7 @@ for (const k of lib) {
   if (s.length !== g.internal.length) { ok(false, `Nº ${k.id}: word has ${s.length} bits, grid has ${g.internal.length} gaps`); continue; }
   ok(countLoops(g, s) === (k.loops || 1), `Nº ${k.id}: loops`);
   ok(k.lv >= 1 && k.lv <= 5, `Nº ${k.id}: level`);
+  ok(Number.isInteger(k.t) && k.t > 0, `Nº ${k.id}: drawing time`);
   const { orbits } = computeOrbits(g, k.sym);
   ok(orbits.every((o) => o.every((i) => s[i] === s[o[0]])), `Nº ${k.id}: not ${k.sym}-symmetric`);
 }

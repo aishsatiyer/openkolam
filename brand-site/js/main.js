@@ -1,7 +1,7 @@
 import { generate, symKind } from "./kolam-engine.js";
 import { KolamView } from "./kolam-render.js";
 import { loadLibrary, modelFor, pad3 } from "./lib-data.js";
-import { difficulty, levelDots } from "./difficulty.js";
+import { measure, levelDots, duration } from "./difficulty.js";
 import { KOLAM, MEDIA, MEDIUM, setMedium, mountWordmark, setKolamLinks, getLevel, setLevel } from "./theme.js";
 
 const $ = (s) => document.querySelector(s);
@@ -26,8 +26,9 @@ const view = new KolamView($("#kolam"), {
     setKolamLinks(hash);
     status.textContent = v.count === 1 ? "One line" : `${v.count} loops`;
     status.classList.toggle("split", v.count !== 1);
-    // Level only means something for a finished kolam: one line.
-    $("#level").innerHTML = v.count === 1 ? levelDots(difficulty(v.model.grid, v.model.state, state.sym)) : "";
+    // Level and time only mean something for a finished kolam: one line.
+    const m = v.count === 1 ? measure(v.model.grid, v.model.state) : null;
+    $("#level").innerHTML = m ? `${levelDots(m.lv)}<span class="time">${duration(m.sec)}</span>` : "";
   },
 });
 
