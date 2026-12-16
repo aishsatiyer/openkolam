@@ -16,7 +16,7 @@ const fig = (host, k, caption, extra = {}) => {
 };
 
 loadLibrary().then((lib) => {
-  fig(document.querySelector("#fig-gaps"), lib[0], "Nº 001 with its word shown: bars are mirrors, crosses are crossings", { showGaps: true, gap: HI });
+  fig(document.querySelector("#fig-gaps"), lib.find((k) => k.id === 1), "Nº 001 with its word drawn in: bars are mirrors, crosses are open gaps", { showGaps: true, gap: HI });
   const host = document.querySelector("#fig-sym");
   for (const [sym, name] of [["c4", "C₄ · turning"], ["d2", "D₂ · mirror"], ["c2", "C₂ · half-turn"], ["none", "C₁ · free"]]) {
     const k = lib.find((x) => x.sym === sym && x.n === 5) || lib.find((x) => x.sym === sym);

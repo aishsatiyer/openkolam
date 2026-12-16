@@ -25,12 +25,17 @@
 .prose td,.prose th{padding:7px 10px 7px 0;text-align:left;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}
 .prose th{font-weight:500;color:var(--soft)}
 .katex{font-size:1.05em}
+.prose .thm{margin:22px 0 6px}
+.prose .thm i{font-style:italic}
+.prose .pf{margin:0 0 18px;color:color-mix(in srgb,var(--flour) 88%,transparent)}
+.prose .qed{float:right;color:var(--soft)}
+.prose h2+p b:first-child,.prose .thm b{font-weight:600}
 @media(max-width:560px){.fig.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body class="reading">
 <header>
-  <a class="brand" href="index.html" data-wordmark aria-label="OpenKolam"></a>
+  <a class="brand" href="library.html" data-wordmark aria-label="OpenKolam"></a>
   <nav aria-label="Main">
     <a href="library.html">Library</a>
     <a href="index.html">Studio</a>
@@ -47,57 +52,65 @@
 
 <main class="prose">
 <h1>The mathematics of kolam.</h1>
-<p class="lede">A kolam looks like decoration. Underneath is a small mathematical world: a grid, one rule, and a line that has to find its way home. These are the ideas behind every kolam. Each kolam also has its own sheet that works them out on it, step by step.</p>
+<p class="lede">A sikku kolam is a mirror curve on a grid of dots. We set up the model, count the components of the curve with linear algebra over <span data-tex="\mathbb{F}_2"></span>, characterise single-line kolams by the parity of a spanning-tree count, and connect the picture to knot theory. Every number below was computed exhaustively by the engine that draws this site.</p>
 
-<h2>A grid and a choice</h2>
-<p>Set out a <span data-tex="w \times h"></span> grid of pulli. Between every two neighbouring dots there is a gap, and there are <span data-tex="E = 2wh - w - h"></span> of them. At each gap the line does one of two things: it crosses straight through, or it meets a mirror and turns back round the dot. So a kolam is a word of <span data-tex="E"></span> binary choices,</p>
-<div data-tex="s \in \{0,1\}^{E}, \qquad s_g = 1 \iff \text{gap } g \text{ holds a mirror}." data-block></div>
-<p>Everything else, every curve and loop, follows from that word.</p>
+<h2>1. The model</h2>
+<p><b>Definition 1.</b> Let <span data-tex="P"></span> be a finite set of dots in <span data-tex="\mathbb{Z}^2"></span>: a <span data-tex="w \times h"></span> rectangle, or the diamond <span data-tex="\{(i,j) : |i| + |j| \le r\}"></span>, whose rows read <span data-tex="1 \cdot 3 \cdot 5 \cdots 3 \cdot 1"></span>. A <i>gap</i> is a pair of dots at distance 1; let <span data-tex="E"></span> be the set of gaps. A <i>word</i> is a map <span data-tex="s : E \to \{0,1\}"></span>, where <span data-tex="s_g = 1"></span> places a two-sided mirror on the gap <span data-tex="g"></span> and <span data-tex="s_g = 0"></span> leaves it open.</p>
+<p>For the rectangle, <span data-tex="|E| = h(w-1) + w(h-1) = 2wh - w - h"></span>; for the diamond of radius <span data-tex="r"></span>, <span data-tex="|P| = 2r^2 + 2r + 1"></span> and <span data-tex="|E| = 4r^2"></span>.</p>
+<p>The kolam of <span data-tex="s"></span> is the curve traced by a ray that runs diagonally between the dots, passes straight through every open gap, reflects off every mirror, and reflects off the boundary of the grid. It is a finite union of disjoint closed curves, each running round some of the dots.</p>
 <div class="fig one" id="fig-gaps"></div>
+<p>These are the mirror curves of Gerdes [2], who found the same construction in the <i>sona</i> sand drawings of the Chokwe of Angola.</p>
 
-<h2>Mirror curves, from India to Angola</h2>
-<p>Seen this way, the line is a ray of light bouncing between two-sided mirrors placed between the dots. The same object turns up far from Tamil Nadu: the <i>sona</i> sand drawings of the Chokwe people of Angola are mirror curves too, as Paulus Gerdes showed. Two traditions, one piece of geometry.</p>
+<h2>2. The crossing graph</h2>
+<p><b>Definition 2.</b> The <i>crossing graph</i> <span data-tex="G_s"></span> has vertex set <span data-tex="P"></span> and one edge for each open gap. It is a plane graph, and we write <span data-tex="n = |P|"></span>, <span data-tex="k"></span> for its number of components, and <span data-tex="L"></span> for its Laplacian, read modulo 2.</p>
+<p>The kolam of <span data-tex="s"></span> is the medial curve of <span data-tex="G_s"></span>: it crosses itself once at the midpoint of every edge of <span data-tex="G_s"></span>, and elsewhere runs round the vertices. Its components are therefore the left–right (straight-ahead) circuits of <span data-tex="G_s"></span>.</p>
 
-<h2>One line, or many</h2>
-<p>A word does not always give one line. Usually the curve falls apart into several closed loops, and a true kolam is the rare word where it does not. There is an exact test. Join two dots whenever the line crosses the gap between them, giving a graph <span data-tex="G"></span> on the <span data-tex="n = wh"></span> dots, and take its Laplacian <span data-tex="L_G"></span> (degree minus adjacency). Then</p>
-<div data-tex="\#\text{loops}  =  n - \operatorname{rank}_{\mathbb{F}_2} L_G ." data-block></div>
-<p>Over <span data-tex="\mathbb{F}_2"></span>, <span data-tex="n - k - \operatorname{rank} L_G"></span> is the dimension of the bicycle space of <span data-tex="G"></span>, the edge sets that are both cycles and cuts (Rosenstiehl and Read), and <span data-tex="k"></span> counts its components. So a kolam is one line exactly when <span data-tex="G"></span> is connected and has no bicycles. The first condition alone says a single line must cross at least <span data-tex="wh - 1"></span> gaps. Our engine agrees with the formula on every one of 2,400 random grids we tested.</p>
-<p>The same number appears in the Tutte polynomial: for connected <span data-tex="G"></span>, <span data-tex="T_G(-1,-1) = (-1)^{|E(G)|}(-2)^{\#\text{loops}-1}"></span>.</p>
+<h2>3. How many loops</h2>
+<p class="thm"><b>Proposition 3.</b> <i>The kolam of <span data-tex="s"></span> has exactly <span data-tex="n - \operatorname{rank}_{\mathbb{F}_2} L"></span> components.</i></p>
+<p class="pf"><i>Proof.</i> Let <span data-tex="D"></span> be the vertex–edge incidence matrix of <span data-tex="G_s"></span> over <span data-tex="\mathbb{F}_2"></span>, so that <span data-tex="L = DD^{\top}"></span>. The cut space is the image of <span data-tex="D^{\top}"></span> and the cycle space is <span data-tex="\ker D"></span>; their intersection is the bicycle space <span data-tex="\mathcal{B}"></span>. A cut <span data-tex="D^{\top}y"></span> is a cycle iff <span data-tex="Ly = 0"></span>, so <span data-tex="\mathcal{B} = D^{\top}(\ker L)"></span>. The kernel of <span data-tex="D^{\top}"></span> is spanned by the indicator vectors of the components and lies inside <span data-tex="\ker L"></span>, hence <span data-tex="\dim \mathcal{B} = n - \operatorname{rank} L - k"></span>. By the theorem of Rosenstiehl and Read [3, 4], a connected plane graph has <span data-tex="1 + \dim \mathcal{B}"></span> left–right circuits. Summing over the <span data-tex="k"></span> components gives <span data-tex="k + \dim \mathcal{B} = n - \operatorname{rank} L"></span>. <span class="qed">∎</span></p>
+<p class="thm"><b>Corollary 4.</b> <i>The kolam of <span data-tex="s"></span> is a single line if and only if the number of spanning trees <span data-tex="\tau(G_s)"></span> is odd.</i></p>
+<p class="pf"><i>Proof.</i> Every row of <span data-tex="L"></span> sums to zero, so <span data-tex="\mathbf{1} \in \ker L"></span> and <span data-tex="\operatorname{rank} L \le n - 1"></span>. By Proposition 3 the kolam is one line iff the rank equals <span data-tex="n - 1"></span>. If it does, <span data-tex="\ker L = \langle \mathbf{1} \rangle"></span>, and since <span data-tex="L \operatorname{adj}(L) = 0"></span> with <span data-tex="L"></span> symmetric, <span data-tex="\operatorname{adj}(L) = c\,\mathbf{1}\mathbf{1}^{\top}"></span> with <span data-tex="c \ne 0"></span>. So every cofactor of <span data-tex="L"></span> is 1. Conversely, if one cofactor is 1 the rank is <span data-tex="n - 1"></span>. By the matrix-tree theorem every cofactor equals <span data-tex="\tau(G_s)"></span>, read modulo 2. <span class="qed">∎</span></p>
+<p>In particular a single-line kolam needs <span data-tex="G_s"></span> connected, so at least <span data-tex="n - 1"></span> of the gaps must be open. Equivalently, in terms of the Tutte polynomial, <span data-tex="T_{G}(-1,-1) = (-1)^{|E(G)|}(-2)^{\dim \mathcal{B}}"></span> for connected <span data-tex="G"></span>, and a single line is the case <span data-tex="|T_{G}(-1,-1)| = 1"></span>.</p>
+<p><b>Verification.</b> We checked Proposition 3 and Corollary 4 against the engine's own loop count on every word: all 16 on 2 × 2, all 4,096 on 3 × 3, all 131,072 on 4 × 3, and all 65,536 on the 13-dot diamond. There were no exceptions.</p>
 
-<h2>How rare is one line?</h2>
-<p>Counting every word by brute force:</p>
+<h2>4. Enumeration</h2>
 <table>
-<tr><th>Grid</th><th>Gaps <span data-tex="E"></span></th><th>All words <span data-tex="2^E"></span></th><th>One line</th><th>Share</th></tr>
-<tr><td>2 × 2</td><td>4</td><td>16</td><td>4</td><td>25%</td></tr>
-<tr><td>3 × 3</td><td>12</td><td>4,096</td><td>240</td><td>5.9%</td></tr>
-<tr><td>3 × 4</td><td>17</td><td>131,072</td><td>3,584</td><td>2.7%</td></tr>
-<tr><td>4 × 4</td><td>24</td><td>16,777,216</td><td>196,608</td><td>1.2%</td></tr>
+<tr><th>Dots</th><th><span data-tex="n"></span></th><th><span data-tex="|E|"></span></th><th>Words <span data-tex="2^{|E|}"></span></th><th>Single line</th><th>Share</th></tr>
+<tr><td>2 × 2</td><td>4</td><td>4</td><td>16</td><td>4</td><td>25%</td></tr>
+<tr><td>3 × 3</td><td>9</td><td>12</td><td>4,096</td><td>240</td><td>5.86%</td></tr>
+<tr><td>4 × 3</td><td>12</td><td>17</td><td>131,072</td><td>3,584</td><td>2.73%</td></tr>
+<tr><td>1·3·5·3·1</td><td>13</td><td>16</td><td>65,536</td><td>240</td><td>0.37%</td></tr>
+<tr><td>4 × 4</td><td>16</td><td>24</td><td>16,777,216</td><td>196,608</td><td>1.17%</td></tr>
 </table>
-<p>The share falls fast as the grid grows, which is why a large single-line kolam is an achievement. A pattern worth noticing, though we have not seen it proved: each count is a power of two times one less than a power of two, <span data-tex="4 = 2^2(2^1-1)"></span>, <span data-tex="240 = 2^4(2^4-1)"></span>, <span data-tex="3584 = 2^9(2^3-1)"></span>, <span data-tex="196608 = 2^{16}(2^2-1)"></span>.</p>
+<p class="thm"><b>Question 5.</b> <i>Each count factors as a power of two times a Mersenne number: <span data-tex="4 = 2^2(2^1 - 1)"></span>, <span data-tex="240 = 2^4(2^4 - 1)"></span>, <span data-tex="3584 = 2^9(2^3 - 1)"></span>, <span data-tex="196608 = 2^{16}(2^2 - 1)"></span>. Is this true for every rectangle, and what are the exponents?</i> We have no proof. By Corollary 4 the count is the number of <span data-tex="F \subseteq E"></span> for which <span data-tex="(P, F)"></span> has an odd number of spanning trees, which suggests an argument through the linear algebra of Section 3 over <span data-tex="\mathbb{F}_2"></span>. The 3 × 3 square and the 13-dot diamond both give 240, from different <span data-tex="n"></span> and <span data-tex="|E|"></span>; we do not know whether that is a coincidence.</p>
 
-<h2>Symmetry</h2>
-<p>By Leonardo's theorem, a finite figure in the plane can only have the symmetry of a cyclic group <span data-tex="C_n"></span> (turning) or a dihedral group <span data-tex="D_n"></span> (turning and mirrors). On a square grid that leaves the subgroups of <span data-tex="D_4"></span>. The library sorts kolams by four of them:</p>
+<h2>5. Symmetry</h2>
+<p>By Leonardo's theorem, the symmetry group of a bounded plane figure is cyclic or dihedral; on the square lattice it is a subgroup of <span data-tex="D_4"></span>. The library labels each kolam by the subgroup it has: turning <span data-tex="C_4"></span>, a mirror (a <span data-tex="D_1"></span> or <span data-tex="D_2"></span>), half-turn <span data-tex="C_2"></span>, or none.</p>
 <div class="fig four" id="fig-sym"></div>
-<p>Symmetry is also a shortcut. Asking for symmetry under a group <span data-tex="\Gamma"></span> ties gaps together into orbits, and only one choice per orbit is free, so the search shrinks from <span data-tex="2^E"></span> words to <span data-tex="2^{|E/\Gamma|}"></span>. Counting kolams that are the same up to turning and flipping is Burnside's lemma:</p>
-<div data-tex="N = \frac{1}{|\Gamma|} \sum_{\gamma \in \Gamma} \operatorname{Fix}(\gamma)." data-block></div>
-<p>On 3 × 3, the 240 single-line words fall into exactly 35 kolams up to the eight symmetries of the square. All 35 are in the <a href="library.html">library</a>.</p>
+<p>A subgroup <span data-tex="\Gamma \le D_4"></span> acts on <span data-tex="E"></span>, and a word is <span data-tex="\Gamma"></span>-invariant iff it is constant on orbits. So there are <span data-tex="2^{|E/\Gamma|}"></span> invariant words, and this is the space the studio searches. Kolams up to symmetry are counted with Burnside's lemma,</p>
+<div data-tex="N = \frac{1}{|\Gamma|} \sum_{\gamma \in \Gamma} |\operatorname{Fix}(\gamma)|," data-block></div>
+<p>where <span data-tex="\operatorname{Fix}(\gamma)"></span> is the set of single-line words fixed by <span data-tex="\gamma"></span>. Under the full <span data-tex="D_4"></span>, the 240 single-line words on 3 × 3 fall into 35 classes, and so do the 240 on the 13-dot diamond. All of them are in the <a href="library.html">library</a>.</p>
 
-<h2>Walking it: Euler and knots</h2>
-<p>Treat every crossing as a vertex. Four ends meet there, so every vertex has even degree, and by Euler's theorem the drawing can be walked without lifting the hand. A kolam asks for more: at every crossing, go straight on. That straight-ahead walk is the one that only closes once on the rarest words.</p>
-<p>Give each crossing an over and an under, alternating as you walk, and the kolam becomes a diagram of a knot: one line gives a knot, several loops give a link. Kolams are a large, natural family of alternating knot diagrams.</p>
+<h2>6. Knots</h2>
+<p>Every crossing of the curve is a vertex of degree 4, so by Euler's theorem each component can be drawn without lifting the hand. A kolam asks for more: at every crossing, go straight on. Choosing over and under alternately along the curve turns the kolam into an alternating diagram, of a knot when it is a single line and of a link otherwise. Its crossings are the open gaps, and <span data-tex="G_s"></span> is its checkerboard (Tait) graph.</p>
+<p>Two classical facts then apply. The determinant of an alternating link is the number of spanning trees of its Tait graph, so <span data-tex="\det = \tau(G_s)"></span> [5, 6]. And a knot has odd determinant, while a link of two or more components has even determinant [6]. Corollary 4 is the kolam form of this parity. If <span data-tex="G_s"></span> has no bridge the diagram is reduced, and by the Kauffman–Murasugi–Thistlethwaite theorem its crossing number is exactly the number of open gaps [5].</p>
 
-<h2>Rules that grow</h2>
-<p>In 1974 Gift Siromoney and colleagues at Madras Christian College described kolams with array grammars, rewriting rules that build pictures from small pieces. Later, Prusinkiewicz and Hanan drew the kolam known as the anklets of Krishna with an L-system, a rule that grows a curve by repeated substitution. Larger kolams really are made this way by hand: a small motif, repeated and joined by rule.</p>
+<h2>7. Grammars</h2>
+<p>Siromoney, Siromoney and Krithivasan described kolams with array grammars in 1974 [1]: two-dimensional rewriting rules that generate whole families from a small motif. Prusinkiewicz and Hanan generated the kolam called the anklets of Krishna with an L-system [7]. Large kolams are drawn by hand in this way, as a motif repeated and joined by a fixed rule.</p>
 
-<h2>Each kolam, worked out</h2>
-<p>Every kolam has its own maths sheet: its word, its crossings and mirrors, the walk, its symmetry group and its fingerprint. Open one from any lesson, from the studio, or start with <a href="maths.html#k-47">Kolam Nº 047</a>.</p>
+<h2>8. Each kolam, worked out</h2>
+<p>Each kolam has its own sheet with its word, its crossings and mirrors, the walk, its symmetry group and the computations above. Open one from the studio, the library or a lesson, or start with <a href="maths.html#k-47">Kolam Nº 047</a>.</p>
 
+<h2>References</h2>
 <ol class="src">
-<li>G. Siromoney, R. Siromoney and K. Krithivasan, "Array grammars and kolam", <i>Computer Graphics and Image Processing</i> 3, 1974.</li>
-<li>P. Gerdes, <i>Geometry from Africa</i>, Mathematical Association of America, 1999.</li>
-<li>P. Rosenstiehl and R. C. Read, "On the principal edge tripartition of a graph", <i>Annals of Discrete Mathematics</i> 3, 1978.</li>
-<li>P. Prusinkiewicz and J. Hanan, <i>Lindenmayer Systems, Fractals, and Plants</i>, Springer, 1989.</li>
-<li>M. Ascher, "The kolam tradition", <i>American Scientist</i> 90, 2002.</li>
+<li>G. Siromoney, R. Siromoney and K. Krithivasan, "Array grammars and kolam", <i>Computer Graphics and Image Processing</i> 3 (1974).</li>
+<li>P. Gerdes, <i>Geometry from Africa: Mathematical and Educational Explorations</i>, Mathematical Association of America, 1999.</li>
+<li>P. Rosenstiehl and R. C. Read, "On the principal edge tripartition of a graph", <i>Annals of Discrete Mathematics</i> 3 (1978).</li>
+<li>C. Godsil and G. Royle, <i>Algebraic Graph Theory</i>, Graduate Texts in Mathematics 207, Springer, 2001.</li>
+<li>L. H. Kauffman, "State models and the Jones polynomial", <i>Topology</i> 26 (1987).</li>
+<li>W. B. R. Lickorish, <i>An Introduction to Knot Theory</i>, Graduate Texts in Mathematics 175, Springer, 1997.</li>
+<li>P. Prusinkiewicz and J. Hanan, <i>Lindenmayer Systems, Fractals, and Plants</i>, Lecture Notes in Biomathematics 79, Springer, 1989.</li>
+<li>M. Ascher, "The kolam tradition", <i>American Scientist</i> 90 (2002).</li>
 </ol>
 </main>
 
