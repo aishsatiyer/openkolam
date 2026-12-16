@@ -1,5 +1,4 @@
 import { wordmarkSVG } from "./wordmark.js";
-import { markSVG } from "./mark.js";
 import { createGrid, emptyState, trace, pathD } from "./kolam-engine.js";
 
 // ---- Floors ----------------------------------------------------------------------
@@ -481,16 +480,6 @@ const olai = (t) => {
   }
   return tile(S, H, `<g stroke="${c}" stroke-width=".9">${f}</g><path d="M0 40.5H300M0 80.5H300" stroke="${c}" stroke-opacity=".035"/>`);
 };
-// Laterite: Kerala's porous red stone, small pits with a lit lower lip.
-const laterite = (t) => {
-  const S = 200, r = seeded(33);
-  let p = "";
-  for (let i = 0; i < 90; i++) {
-    const x = r() * S, y = r() * S, w = 0.8 + r() * 2.6, h = w * (0.6 + r() * 0.5), o = f2(t.light ? 0.08 + r() * 0.1 : 0.18 + r() * 0.14);
-    p += wrap(S, x, y, (a, b) => `<ellipse cx="${f2(a)}" cy="${f2(b + 0.8)}" rx="${f2(w)}" ry="${f2(h)}" fill="${light(t)}" fill-opacity="${f2(o * 0.5)}"/><ellipse cx="${f2(a)}" cy="${f2(b)}" rx="${f2(w)}" ry="${f2(h)}" fill="#000" fill-opacity="${o}"/>`);
-  }
-  return tile(S, S, p);
-};
 // Granite: temple-floor stone, salt-and-pepper flecks.
 const granite = (t) => {
   const S = 160, r = seeded(44);
@@ -536,17 +525,6 @@ const lippan = (t) => {
   return tile(72, 72, rel("M36 4L68 36L36 68L4 36Z") + rel("M36 18L54 36L36 54L18 36Z") +
     `<g fill="${t.light ? "#fff" : "#ffffff"}" fill-opacity="${t.light ? 0.4 : 0.24}" stroke="${hi}" stroke-opacity="${o}" stroke-width="1.4"><circle cx="36" cy="36" r="3.4"/><circle cx="0" cy="0" r="2.6"/><circle cx="72" cy="0" r="2.6"/><circle cx="0" cy="72" r="2.6"/><circle cx="72" cy="72" r="2.6"/></g>`);
 };
-// Khovar: the Hazaribagh bridal-room wall, a dark coat combed through to the light clay beneath.
-const khovar = (t) => {
-  const S = 200, c = light(t), r = seeded(71);
-  let d = "";
-  for (let i = 0; i < 11; i++) {
-    const x = r() * S, y = r() * S, w = 50 + r() * 40, bend = (r() - 0.5) * 40, rot = f2((r() - 0.5) * 60);
-    d += wrap(S, x, y, (a, b) => `<g transform="rotate(${rot} ${f2(a)} ${f2(b)})">${[0, 3, 6, 9, 12].map((k) => `<path d="M${f2(a)} ${f2(b + k)}q${f2(w / 2)} ${f2(bend)} ${f2(w)} 0"/>`).join("")}</g>`);
-  }
-  return tile(S, S, `<g fill="none" stroke="${c}" stroke-opacity="${t.light ? 0.1 : 0.075}" stroke-width="1.2" stroke-linecap="round">${d}</g>`);
-};
-// Bhunga: hand-smoothed Kutch mud with the chaff of straw caught in it.
 // Ekra: Assam's reed-and-bamboo wall, the reeds showing through a thin plaster, tied in bands.
 const ekra = (t) => {
   const r = seeded(91), c = light(t);
@@ -580,12 +558,10 @@ export const PATTERNS = [
   { id: "chaanam", name: "Chaanam", note: "The swept cow-dung wash a kolam is drawn on", make: chaanam },
   { id: "plaster", name: "Egg plaster", note: "Polished Chettinad lime, trowel strokes and sheen", make: eggPlaster },
   { id: "stucco", name: "Stucco relief", note: "Sand-floated lime, lit from the side", make: stucco },
-  { id: "laterite", name: "Laterite", note: "Kerala's pitted red stone", make: laterite },
   { id: "granite", name: "Granite speckle", note: "Temple-floor salt and pepper", make: granite },
   { id: "araish", name: "Araish", note: "Rajasthan's burnished marble-dust lime", make: araish },
   { id: "thappi", name: "Thappi", note: "Lime tapped flat as it dries", make: thappi },
   { id: "lippan", name: "Lippan", note: "Kutch mud relief with little mirrors", make: lippan },
-  { id: "khovar", name: "Khovar", note: "Jharkhand wall combed to the clay beneath", make: khovar },
   { id: "ekra", name: "Ekra", note: "Assam reed wall under thin plaster", make: ekra },
   { id: "terracotta", name: "Terracotta", note: "Thin Bengal temple bricks", make: terracotta },
   { id: "jaisalmer", name: "Jaisalmer stone", note: "Golden sandstone in fine beds", make: jaisalmer },
@@ -650,16 +626,6 @@ export const MEDIA = [
 ];
 export let MEDIUM = MEDIA.find((m) => m.id === pick.medium) || MEDIA[0];
 
-// How the links are carried.
-export const NAVS = [
-  { id: "quiet", name: "Quiet line", note: "No band; slides away as you read, back when you scroll up" },
-  { id: "float", name: "Floating mark", note: "The kolam mark stays in the corner and opens the links" },
-  { id: "rail", name: "Side rail", note: "A slim column on the left; a row at the bottom on phones" },
-];
-// The header stays pinned at the top on every page; the other styles stay in the code but are not offered.
-export let NAV = NAVS[0];
-document.documentElement.dataset.nav = NAV.id;
-
 /** CSS background layers for a floor: the edge over the repeating background. box is a preview's size; leave it out for the page. */
 export function layers(theme, pattern, edge, box) {
   const e = box ? edgeLayer(theme, edge, { ...box, k: 0.5 }) : edgeLayer(theme, edge, { w: innerWidth, h: innerHeight, fixed: true });
@@ -669,12 +635,10 @@ export function layers(theme, pattern, edge, box) {
 /** Put a floor, a background and an edge on the page (and remember them when save is set). */
 let shown = [THEME, PATTERN, EDGE];
 function remember(theme = shown[0], pattern = shown[1], edge = shown[2]) {
-  try { localStorage.setItem(KEY, JSON.stringify({ theme: theme.id, pattern: pattern.id, edge: edge.id, medium: MEDIUM.id, nav: NAV.id })); } catch {}
+  try { localStorage.setItem(KEY, JSON.stringify({ theme: theme.id, pattern: pattern.id, edge: edge.id, medium: MEDIUM.id })); } catch {}
 }
 /** Choose the medium kolams are drawn in, and remember it. */
 export function setMedium(m) { MEDIUM = m; remember(); }
-/** Choose how the links are carried, show it at once, and remember it. */
-export function setNav(n) { NAV = n; document.documentElement.dataset.nav = n.id; remember(); dispatchEvent(new Event("navchange")); }
 export function applyTheme(theme = THEME, pattern = PATTERN, edge = EDGE, { save = false } = {}) {
   shown = [theme, pattern, edge];
   const r = document.documentElement.style;
@@ -757,26 +721,9 @@ export function setKolamLinks(hash) {
   for (const a of document.querySelectorAll("[data-nav=use]")) a.href = "use.html" + hash;
 }
 
-// ---- Carrying the links: quiet line, floating mark or side rail -------------------
+// ---- The header: pinned at the top, the links behind a Menu button -----------------
 function wireNav(brand) {
-  const head = document.querySelector("header"), root = document.documentElement, css = root.style;
-  // The floating mark and its menu (only shown in the floating style).
-  const fab = document.createElement("button");
-  fab.className = "navfab";
-  fab.setAttribute("aria-label", "Menu");
-  fab.setAttribute("aria-expanded", "false");
-  fab.innerHTML = markSVG();
-  const menu = document.createElement("nav");
-  menu.className = "navmenu";
-  menu.setAttribute("aria-label", "Menu");
-  for (const a of head.querySelectorAll("nav a")) menu.append(a.cloneNode(true));
-  document.body.append(fab, menu);
-  const close = () => { menu.classList.remove("open"); fab.setAttribute("aria-expanded", "false"); };
-  fab.addEventListener("click", () => fab.setAttribute("aria-expanded", String(menu.classList.toggle("open"))));
-  addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
-  menu.addEventListener("click", (e) => { if (e.target.closest("a")) close(); });
-
-  // The Menu button in the header: the links drop down below it.
+  const head = document.querySelector("header"), css = document.documentElement.style;
   const nav = head.querySelector("nav");
   if (nav) {
     const mb = document.createElement("button");
@@ -794,31 +741,21 @@ function wireNav(brand) {
     nav.addEventListener("click", (e) => { if (e.target.closest("a")) shut(); });
   }
 
-  let lastY = scrollY, top = 0;
+  // The header sticks with only the wordmark showing (the suzhi above it scrolls away).
+  // --stick tells sticky parts of a page how much room the header takes.
+  let top = 0;
+  const update = () => {
+    head.classList.toggle("solid", scrollY > top + 2);
+    css.setProperty("--stick", head.offsetHeight - top + "px");
+  };
   const measure = () => {
     top = Math.max(0, brand.offsetTop - 6);
     css.setProperty("--head-top", -top + "px");
     update();
   };
-  const update = () => {
-    const mode = root.dataset.nav, y = scrollY, down = y > lastY, moved = y !== lastY;
-    if (mode === "quiet") {
-      const away = false;
-      if (moved || !away) head.classList.toggle("away", away && !head.contains(document.activeElement));
-      head.classList.toggle("solid", y > top + 2);
-      css.setProperty("--stick", head.classList.contains("away") ? "0px" : head.offsetHeight - top + "px");
-    } else {
-      head.classList.remove("away", "solid");
-      css.setProperty("--stick", "0px");
-    }
-    lastY = y;
-    fab.classList.toggle("show", mode === "float" && y > head.offsetTop + head.offsetHeight);
-    if (getComputedStyle(fab).pointerEvents === "none") close();
-  };
   addEventListener("scroll", update, { passive: true });
   // A reload can land part way down the page once the browser restores the scroll.
   addEventListener("load", () => { update(); setTimeout(update, 100); setTimeout(update, 400); });
-  addEventListener("navchange", measure);
   new ResizeObserver(measure).observe(head);
   measure();
 }

@@ -1,4 +1,5 @@
 import { KolamView } from "./kolam-render.js";
+import { symKind } from "./kolam-engine.js";
 import { loadLibrary, modelFor, pad3, rowsName } from "./lib-data.js";
 import { KOLAM, mountWordmark, getLevel } from "./theme.js";
 import { levelDots } from "./difficulty.js";
@@ -17,7 +18,7 @@ function apply() {
   for (const a of $$(".grid a")) {
     const k = list[+a.dataset.i];
     const kind = k.shape ? k.shape.split("-")[0] : "";
-    const ok = (filter.size === "all" || (filter.size === "easy" ? !!k.easy : filter.size === "diamond" || filter.size === "rows" || filter.size === "idukku" ? kind === filter.size : !k.easy && !k.shape && String(k.n) === filter.size)) && (filter.sym === "all" || k.sym === filter.sym) && (filter.lv === "all" || String(k.lv) === filter.lv);
+    const ok = (filter.size === "all" || (filter.size === "easy" ? !!k.easy : filter.size === "diamond" || filter.size === "rows" || filter.size === "idukku" ? kind === filter.size : !k.easy && !k.shape && String(k.n) === filter.size)) && (filter.sym === "all" || symKind(k.sym) === filter.sym) && (filter.lv === "all" || String(k.lv) === filter.lv);
     a.hidden = !ok;
     if (ok) shown++;
   }
@@ -85,8 +86,8 @@ function build(data) {
       const a = document.createElement("a");
       a.href = `index.html#k-${k.id}`;
       a.dataset.i = list.indexOf(k);
-      a.setAttribute("aria-label", `Nº ${k.id}, ${rowsName(k.shape) ? "dots in rows of " + rowsName(k.shape) : k.shape ? "diamond of " + k.n + " rows" : `${k.w ?? k.n} by ${k.h ?? k.n} dots`}, level ${k.lv} of 5, ${SYM[k.sym]}. Open in the studio.`);
-      a.innerHTML = `<div class="art"></div><div class="cap"><b>Nº ${pad3(k.id)}</b><span class="meta">${levelDots(k.lv)}<span>${rowsName(k.shape) ? rowsName(k.shape).split(" ")[0] : k.loops ? k.loops + " loops" : SYM[k.sym]}</span></span></div>`;
+      a.setAttribute("aria-label", `Nº ${k.id}, ${rowsName(k.shape) ? "dots in rows of " + rowsName(k.shape) : k.shape ? "diamond of " + k.n + " rows" : `${k.w ?? k.n} by ${k.h ?? k.n} dots`}, level ${k.lv} of 5, ${SYM[symKind(k.sym)]}. Open in the studio.`);
+      a.innerHTML = `<div class="art"></div><div class="cap"><b>Nº ${pad3(k.id)}</b><span class="meta">${levelDots(k.lv)}<span>${rowsName(k.shape) ? rowsName(k.shape).split(" ")[0] : k.loops ? k.loops + " loops" : SYM[symKind(k.sym)]}</span></span></div>`;
       a.addEventListener("mouseenter", () => a._view?.play(Math.min(3.2, 0.9 + k.n * 0.25)));
       grid.append(a);
       drawIO.observe(a);

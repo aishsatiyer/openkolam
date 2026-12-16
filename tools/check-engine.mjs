@@ -1,25 +1,27 @@
-// Quick sanity checks for the landing-page engine: node tools/check-engine.mjs
+// Checks the site's engine and library. Run from the repository root:  node tools/check-engine.mjs
+import fs from "node:fs";
 import {
-  createGrid, emptyState, countLoops, generate, gcd, computeOrbits,
-} from "../landing/js/kolam-engine.js";
+  createGrid, emptyState, countLoops, generate, gcd, computeOrbits, rowLayout,
+} from "../brand-site/js/kolam-engine.js";
+import { analyse } from "../brand-site/js/kolam-math.js";
 
 let fail = 0;
 const ok = (cond, msg) => { if (!cond) { fail++; console.log("FAIL", msg); } };
+const bitsOf = (hex) => Uint8Array.from(BigInt("0x" + hex).toString(2).slice(1), (c) => +c);
 
 // 1. Plain grid (all gaps cross) has gcd(w, h) loops.
 for (let w = 1; w <= 9; w++) for (let h = 1; h <= 9; h++) {
   const g = createGrid(w, h);
-  const n = countLoops(g, emptyState(g));
-  ok(n === gcd(w, h), `plain ${w}x${h}: ${n} loops, expected ${gcd(w, h)}`);
+  ok(countLoops(g, emptyState(g)) === gcd(w, h), `plain ${w}x${h}`);
 }
 
-// 2. All mirrors: every dot gets its own little loop.
-for (let n = 1; n <= 6; n++) {
-  const g = createGrid(n);
-  ok(countLoops(g, emptyState(g).fill(1)) === n * n, `all-mirror ${n}x${n}`);
+// 2. All mirrors: every dot gets its own little loop, on every kind of grid.
+for (const [w, h, shape] of [[1, 1], [3, 3], [6, 6], [5, 5, "diamond"], [0, 0, "rows-2-3-2"], [0, 0, "idukku-2-4-4-2"]]) {
+  const g = createGrid(w, h, { shape });
+  ok(countLoops(g, emptyState(g).fill(1)) === g.dots.length, `all-mirror ${w}x${h} ${shape || ""}`);
 }
 
-// 3. Generator reaches one line, and the state respects the symmetry.
+// 3. Generator reaches one line, respects the symmetry, and repeats from a seed.
 const tally = {};
 for (const sym of ["none", "c2", "d2", "c4", "d4"]) for (let n = 3; n <= 9; n++) {
   let single = 0;
@@ -27,11 +29,68 @@ for (const sym of ["none", "c2", "d2", "c4", "d4"]) for (let n = 3; n <= 9; n++)
     const k = generate({ w: n, seed, symmetry: sym });
     if (k.count === 1) single++;
     for (const o of k.orbits) ok(o.every((i) => k.state[i] === k.state[o[0]]), `${sym} asym`);
-    const again = generate({ w: n, seed, symmetry: sym });
-    ok(again.state.join() === k.state.join(), `seed not reproducible ${sym} ${n}`);
+    ok(generate({ w: n, seed, symmetry: sym }).state.join() === k.state.join(), `seed not reproducible ${sym} ${n}`);
   }
   tally[`${sym} ${n}x${n}`] = `${single}/20`;
 }
+
+// 4. Row layouts: the dots are where the pattern says, row by row.
+for (const shape of ["rows-2-3-2", "rows-3-1-2", "idukku-2-3-2", "idukku-3-3-3", "idukku-1-3-5-3-1"]) {
+  const L = rowLayout(shape), g = createGrid(0, 0, { shape });
+  ok(g.dots.length === L.rows.reduce((a, b) => a + b, 0), `${shape} dot count`);
+  // Display rows: straight rows are y; staggered rows are u + v (the grid turned 45°).
+  const row = ([x, y]) => (L.tilt ? (x + y - 2) / 2 : (y - 1) / 2);
+  const counts = new Map();
+  for (const d of g.dots) counts.set(row(d), (counts.get(row(d)) || 0) + 1);
+  const min = Math.min(...counts.keys());
+  ok(L.rows.every((n, r) => counts.get(min + r) === n), `${shape} rows ${[...counts.values()]}`);
+}
+
+// 5. The loop count is n − rank L over F2 (the proposition on the mathematics page).
+const rank2 = (rows) => {
+  rows = rows.slice(); let r = 0;
+  for (let c = 0; c < rows.length; c++) {
+    const bit = 1n << BigInt(c), p = rows.findIndex((x, i) => i >= r && x & bit);
+    if (p < 0) continue;
+    [rows[r], rows[p]] = [rows[p], rows[r]];
+    for (let i = 0; i < rows.length; i++) if (i !== r && rows[i] & bit) rows[i] ^= rows[r];
+    r++;
+  }
+  return r;
+};
+for (const [w, h, shape] of [[3, 3], [4, 3], [5, 5, "diamond"], [0, 0, "idukku-2-3-2"], [0, 0, "rows-2-3-3"]]) {
+  const g = createGrid(w, h, { shape }), at = new Map(g.dots.map((d, i) => [d + "", i]));
+  const ends = g.internal.map((e) => (e.dir === "v" ? [[e.x - 1, e.y], [e.x + 1, e.y]] : [[e.x, e.y - 1], [e.x, e.y + 1]]).map((d) => at.get(d + "")));
+  for (let m = 0; m < Math.min(2 ** g.internal.length, 4096); m++) {
+    const s = Uint8Array.from(g.internal, (_, i) => (m >> i) & 1), L = Array(g.dots.length).fill(0n);
+    ends.forEach(([a, b], i) => { if (!s[i]) { const v = (1n << BigInt(a)) | (1n << BigInt(b)); L[a] ^= v; L[b] ^= v; } });
+    if (countLoops(g, s) !== g.dots.length - rank2(L)) { ok(false, `n - rank L on ${w}x${h} ${shape || ""} word ${m}`); break; }
+  }
+}
+
+// 6. The library: unique numbers, valid shapes, every kolam's word fits its grid and its
+//    symmetry, and the loop count matches what the entry says.
+const lib = JSON.parse(fs.readFileSync(new URL("../brand-site/data/library.json", import.meta.url)));
+ok(new Set(lib.map((k) => k.id)).size === lib.length, "library ids unique");
+for (const k of lib) {
+  const g = createGrid(k.w ?? k.n, k.h ?? k.n, { shape: k.shape }), s = bitsOf(k.g);
+  if (s.length !== g.internal.length) { ok(false, `Nº ${k.id}: word has ${s.length} bits, grid has ${g.internal.length} gaps`); continue; }
+  ok(countLoops(g, s) === (k.loops || 1), `Nº ${k.id}: loops`);
+  ok(k.lv >= 1 && k.lv <= 5, `Nº ${k.id}: level`);
+  const { orbits } = computeOrbits(g, k.sym);
+  ok(orbits.every((o) => o.every((i) => s[i] === s[o[0]])), `Nº ${k.id}: not ${k.sym}-symmetric`);
+}
+// The analysis runs on one kolam of every kind without throwing.
+for (const kind of [(k) => !k.shape, (k) => k.shape === "diamond", (k) => k.shape?.startsWith("rows-"), (k) => k.shape?.startsWith("idukku-")]) {
+  const k = lib.find(kind), g = createGrid(k.w ?? k.n, k.h ?? k.n, { shape: k.shape });
+  try { analyse(g, bitsOf(k.g), k.sym); } catch (e) { ok(false, `analyse Nº ${k.id}: ${e.message}`); }
+}
+
+// 7. Studio links carry every shape (the pattern in js/lib-data.js).
+const hash = /^s-(\d+)-(\d+)-([a-z0-9]+)-([0-9a-f]+)(?:-(diamond|(?:rows|idukku)(?:-\d+)+))?$/;
+for (const s of ["s-3-3-d2-100-rows-2-3-2", "s-5-5-c4-1f-diamond", "s-4-4-none-ab-idukku-3-3-3", "s-7-7-c4-1234"]) ok(hash.test(s), `hash ${s}`);
+ok(fs.readFileSync(new URL("../brand-site/js/lib-data.js", import.meta.url), "utf8").includes(hash.source.replace(/\\\//g, "/")), "lib-data.js hash pattern matches this check");
+
 console.table(tally);
-console.log(fail ? `${fail} failures` : "all checks passed");
+console.log(`${lib.length} library kolams checked.`, fail ? `${fail} failures` : "All checks passed.");
 process.exit(fail ? 1 : 0);

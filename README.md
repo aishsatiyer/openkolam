@@ -40,15 +40,22 @@ brand-site/         the site
   data/library.json the library (each kolam stored as its grid size, symmetry and crossing/mirror bits)
   js/               kolam-engine.js (grid, loops, generation), kolam-render.js (drawing),
                     kolam-walk.js (the line as strokes), kolam-math.js, difficulty.js, and one script per page
-tools/              scripts that build the library, the levels and the icons
-landing/            an earlier one-page version
+tools/              the local server, the checks, and scripts for the library and the icons
 ```
 
-To rebuild parts of the library (run from `brand-site`):
+`data/library.json` is the library itself; each kolam is about 80 bytes. To add kolams on new
+row layouts, or to recompute every level after changing how difficulty is scored (run from `brand-site`):
 
 ```
-node ../tools/add-small-kolams.mjs
+node ../tools/add-row-kolams.mjs
 node ../tools/add-levels.mjs
+```
+
+Before pushing, run the checks from the repository root. They test the engine, the loop-count
+formula, and every kolam in the library:
+
+```
+node tools/check-engine.mjs
 ```
 
 ## How a kolam is made

@@ -69,11 +69,6 @@ export function rowLayout(shape) {
   return { w: Math.max(...cells.map((c) => c[0])) + 1, h: Math.max(...cells.map((c) => c[1])) + 1, cells, rows, tilt: true };
 }
 
-/** The grid a shape needs: [w, h] (the size of the square grid that holds it). */
-export function shapeSize(shape, w, h = w) {
-  const L = rowLayout(shape);
-  return L ? [L.w, L.h] : [w, h];
-}
 
 /**
  * A w × h grid of dots. With { shape: "diamond" } (w = h, odd) only the dots within
@@ -225,6 +220,11 @@ function symOps(grid, sym) {
   switch (sym) {
     case "c2": return [id, r180];
     case "d2": return [id, mx, my, r180];
+    case "d2d": return [id, tr, at, r180];
+    case "mx": return [id, mx];
+    case "my": return [id, my];
+    case "md": return [id, tr];
+    case "ma": return [id, at];
     case "c4": return [id, r90, r180, r270];
     case "d4": return [id, r90, r180, r270, mx, my, tr, at];
     default: return [id];
@@ -239,6 +239,15 @@ export function normalizeSymmetry(grid, sym) {
   if (grid.w !== grid.h && (sym === "c4" || sym === "d4")) return sym === "c4" ? "c2" : "d2";
   return sym || "none";
 }
+
+/**
+ * The symmetry codes, and the four kinds the site names:
+ *   c4 turning (quarter turns), d4 turning and every mirror,
+ *   d2 both axis mirrors, d2d both diagonal mirrors, mx / my / md / ma a single mirror
+ *   (vertical axis, horizontal axis, main diagonal, anti-diagonal), c2 half-turn, none.
+ */
+export const SYM_KIND = { c4: "c4", d4: "c4", d2: "d2", d2d: "d2", mx: "d2", my: "d2", md: "d2", ma: "d2", c2: "c2" };
+export const symKind = (sym) => SYM_KIND[sym] || "none";
 
 /** Groups internal gaps that must always share a state under the symmetry. */
 export function computeOrbits(grid, symmetry = "none") {

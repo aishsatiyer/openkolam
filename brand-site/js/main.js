@@ -1,4 +1,4 @@
-import { generate } from "./kolam-engine.js";
+import { generate, symKind } from "./kolam-engine.js";
 import { KolamView } from "./kolam-render.js";
 import { loadLibrary, modelFor, pad3 } from "./lib-data.js";
 import { difficulty, levelDots } from "./difficulty.js";
@@ -22,7 +22,7 @@ const view = new KolamView($("#kolam"), {
   label: "Kolam. Tap between two dots to change the line there.",
   onChange: (v) => {
     const bits = Array.from(v.model.state).join("");
-    const hash = `#s-${v.model.grid.w}-${v.model.grid.h}-${state.sym}-${BigInt("0b1" + bits).toString(16)}${v.model.grid.shape ? "-" + v.model.grid.shape : ""}`;
+    const hash = `#s-${v.model.grid.w}-${v.model.grid.h}-${v.model.symmetry || state.sym}-${BigInt("0b1" + bits).toString(16)}${v.model.grid.shape ? "-" + v.model.grid.shape : ""}`;
     setKolamLinks(hash);
     status.textContent = v.count === 1 ? "One line" : `${v.count} loops`;
     status.classList.toggle("split", v.count !== 1);
@@ -52,7 +52,7 @@ function toggleDecor() {
 // A beginner's "New kolam" picks from the small ones in the library, not from a random big grid.
 let easy = null;
 function showLib(k, list) {
-  Object.assign(state, { n: k.n, sym: k.sym });
+  Object.assign(state, { n: k.n, sym: symKind(k.sym) });
   view.setModel(modelFor(k));
   view.play();
   $("#label").innerHTML = easy ? `Nº ${pad3(k.id)} · <a href="learn.html#k-${k.id}">Learn to draw it</a>` : `Nº ${pad3(k.id)}`;

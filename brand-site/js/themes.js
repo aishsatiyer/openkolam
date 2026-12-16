@@ -52,7 +52,7 @@ async function build() {
   // Backgrounds, grouped by what they come from.
   const GROUPS = [
     ["Plain and kolam", ["plain", "pulli", "powder", "lattice", "kolam"]],
-    ["Walls and floors", ["grain", "chaanam", "plaster", "stucco", "araish", "thappi", "kaavi", "lippan", "khovar", "laterite", "granite", "terracotta", "jaisalmer", "kota", "athangudi", "jaali", "ekra"]],
+    ["Walls and floors", ["grain", "chaanam", "plaster", "stucco", "araish", "thappi", "kaavi", "lippan", "granite", "terracotta", "jaisalmer", "kota", "athangudi", "jaali", "ekra"]],
     ["Woven", ["khadi", "korai", "olai", "kodu", "venkatagiri", "chinnalampattu", "palum", "koorai", "kandangi", "kalyanam", "narayanpet", "mayilkann", "ikat"]],
     ["Printed and stitched", ["sungudi", "sungudikattam", "sungudijaal", "butta", "gopurambutta", "toda", "kasuti"]],
   ];

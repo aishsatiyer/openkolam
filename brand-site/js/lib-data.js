@@ -1,7 +1,6 @@
 // The kolam library: loading entries and turning them back into engine models.
-import { createGrid, computeOrbits } from "./kolam-engine.js";
+import { createGrid, computeOrbits, SYM_KIND } from "./kolam-engine.js";
 
-export const SYM_NAME = { c4: "4-fold", d2: "mirror", c2: "2-fold", none: "free" };
 export const pad3 = (n) => String(n).padStart(3, "0");
 /** "2-3-2" for a kolam on rows of dots, with "staggered" when each row sits in the gaps of the next. */
 export const rowsName = (shape) => { const m = /^(rows|idukku)-(.+)$/.exec(shape || ""); return m ? m[2] + (m[1] === "idukku" ? " staggered" : "") : ""; };
@@ -26,7 +25,7 @@ export function modelFor(k) {
   return { grid, state, ...computeOrbits(grid, k.sym) };
 }
 
-const SYMS = ["c4", "d2", "c2", "none"];
+const SYMS = [...Object.keys(SYM_KIND), "none"];
 /**
  * The kolam a page is about, from its hash: #k-ID (library) or #s-W-H-SYM-HEX (studio).
  * Returns { w, h, sym, hex, title, hash, studio }. Falls back to Nº 001.

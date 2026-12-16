@@ -1,5 +1,5 @@
 // A lesson for one kolam: set the dots, find the turns, draw it stroke by stroke, practise reading it.
-import { createGrid, computeOrbits, pathD } from "./kolam-engine.js";
+import { createGrid, computeOrbits, pathD, symKind } from "./kolam-engine.js";
 import { KolamView } from "./kolam-render.js";
 import { kolamFromHash } from "./lib-data.js";
 import { walk, moves, strokes } from "./kolam-walk.js";
@@ -116,7 +116,7 @@ function build(src) {
     const how = ["", `Turn ${m.dir} round the dot`, `Loop ${m.dir}, halfway round the dot`, `Curl ${m.dir}, three-quarters round the dot`, `Go ${m.dir} all the way round the dot`][Math.min(m.q, 4)];
     return `${how}${m.border === m.q ? " at the edge" : ""}.`;
   };
-  const symTip = { c4: "Once you have drawn a quarter of it, the rest repeats each time you turn the board a quarter.", d2: "The two halves mirror each other, so the second half retraces the first in reverse.", c2: "The second half repeats the first, turned upside down." }[src.sym] || "";
+  const symTip = { c4: "Once you have drawn a quarter of it, the rest repeats each time you turn the board a quarter.", d2: "The two halves mirror each other, so the second half retraces the first in reverse.", c2: "The second half repeats the first, turned upside down." }[symKind(src.sym)] || "";
 
   // ---- Steps -----------------------------------------------------------------------
   const rowsOf = () => {
