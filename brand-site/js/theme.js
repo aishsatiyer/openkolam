@@ -737,6 +737,14 @@ export function mountWordmark() {
   }
   const el = document.querySelector("[data-wordmark]");
   el.innerHTML = wordmarkSVG({ layout: "line", stroke: 1.7, podi: true });
+  // The drawing leaves room round the letters for the podi grain; pull the logo left by
+  // that much so the first stroke lines up with the page edge, like the Menu button on the right.
+  const svg = el.querySelector("svg.wm");
+  if (svg) try {
+    const vb = svg.viewBox.baseVal, sw = 0.85;
+    const left = Math.min(...[...svg.querySelectorAll("path,circle")].map((e) => e.getBBox().x).filter(Number.isFinite));
+    if (vb.width && Number.isFinite(left)) svg.style.marginLeft = `calc(var(--wm) * ${(-(left - sw - vb.x) / vb.width).toFixed(4)})`;
+  } catch {}
   el.classList.add("pre", "draw");
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("pre")));
   wireNav(el);

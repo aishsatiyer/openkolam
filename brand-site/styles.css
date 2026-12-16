@@ -95,7 +95,7 @@ html[data-nav=rail] body{margin-bottom:60px}}
 
 /* The links live behind a Menu button in the header, at every width (except the side rail). */
 .menubtn{display:none}
-html:not([data-nav=rail]) .menubtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 16px;border:1px solid var(--rule);border-radius:10px;background:none;color:var(--flour);font:inherit;font-size:15px;cursor:pointer;transition:border-color .15s}
+html:not([data-nav=rail]) .menubtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:-2px;padding:0 14px 0 16px;border:1px solid var(--rule);border-radius:10px;background:none;color:var(--flour);font:inherit;font-size:15px;cursor:pointer;transition:border-color .15s}
 html:not([data-nav=rail]) .menubtn:hover,.menubtn[aria-expanded=true]{border-color:color-mix(in srgb,var(--flour) 45%,transparent)}
 .menubtn svg{color:var(--soft);transition:transform .15s}
 .menubtn[aria-expanded=true] svg{transform:rotate(180deg)}
