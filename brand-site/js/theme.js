@@ -768,6 +768,24 @@ function wireNav(brand) {
   addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
   menu.addEventListener("click", (e) => { if (e.target.closest("a")) close(); });
 
+  // The Menu button in the header: the links drop down below it.
+  const nav = head.querySelector("nav");
+  if (nav) {
+    const mb = document.createElement("button");
+    mb.className = "menubtn";
+    mb.setAttribute("aria-expanded", "false");
+    mb.setAttribute("aria-haspopup", "true");
+    nav.id ||= "site-menu";
+    mb.setAttribute("aria-controls", nav.id);
+    mb.innerHTML = `Menu<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    nav.before(mb);
+    const shut = () => { head.classList.remove("menu-open"); mb.setAttribute("aria-expanded", "false"); };
+    mb.addEventListener("click", () => mb.setAttribute("aria-expanded", String(head.classList.toggle("menu-open"))));
+    document.addEventListener("click", (e) => { if (!e.target.closest(".menubtn") && !e.target.closest("header nav")) shut(); });
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && head.classList.contains("menu-open")) { shut(); mb.focus(); } });
+    nav.addEventListener("click", (e) => { if (e.target.closest("a")) shut(); });
+  }
+
   let lastY = scrollY, top = 0;
   const measure = () => {
     top = Math.max(0, brand.offsetTop - 6);

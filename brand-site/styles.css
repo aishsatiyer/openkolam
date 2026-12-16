@@ -93,13 +93,20 @@ html[data-nav=rail] .brand .mark{width:28px;height:28px}
 html[data-nav=rail] header nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0;padding:0;width:auto}
 html[data-nav=rail] body{margin-bottom:60px}}
 
-/* Narrow screens: nine links do not fit in a row, so they live behind the kolam mark,
-   which is always there (top header keeps only the mark and the wordmark). */
-@media (max-width:1099px){
-html:not([data-nav=rail]) header nav{display:none}
-html:not([data-nav=rail]) .navfab{opacity:1;pointer-events:auto;transform:none}
-html:not([data-nav=rail]) .navmenu.open{display:flex}
-.navmenu a{padding:11px 22px;font-size:17px}}
+/* The links live behind a Menu button in the header, at every width (except the side rail). */
+.menubtn{display:none}
+html:not([data-nav=rail]) .menubtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 16px;border:1px solid var(--rule);border-radius:10px;background:none;color:var(--flour);font:inherit;font-size:15px;cursor:pointer;transition:border-color .15s}
+html:not([data-nav=rail]) .menubtn:hover,.menubtn[aria-expanded=true]{border-color:color-mix(in srgb,var(--flour) 45%,transparent)}
+.menubtn svg{color:var(--soft);transition:transform .15s}
+.menubtn[aria-expanded=true] svg{transform:rotate(180deg)}
+html:not([data-nav=rail]) header nav{display:none;position:absolute;z-index:30;top:calc(100% - 4px);right:max(var(--gut),calc((100% - var(--maxw)) / 2 + var(--gut)));flex-direction:column;flex-wrap:nowrap;gap:0;min-width:200px;margin:0;width:auto;overflow:visible;padding:6px;background:var(--deep);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+html:not([data-nav=rail]) header.menu-open nav{display:flex}
+html:not([data-nav=rail]) header nav a{min-height:42px;padding:0 14px;border-radius:8px;color:var(--soft);font-size:16px}
+html:not([data-nav=rail]) header nav a:hover{color:var(--flour);background:color-mix(in srgb,var(--flour) 8%,transparent)}
+html:not([data-nav=rail]) header nav a[aria-current=page]{color:var(--flour);background:color-mix(in srgb,var(--flour) 12%,transparent)}
+html:not([data-nav=rail]) header nav a[aria-current=page]::after{display:none}
+/* The floating style still keeps its mark in the corner once the header has scrolled away. */
+@media (max-width:1099px){.navmenu a{padding:11px 22px;font-size:17px}}
 
 /* Reading pages: Basics, History, Blog, About. */
 .prose{max-width:var(--maxw);margin:0 auto;padding:0 var(--gut) 64px}
