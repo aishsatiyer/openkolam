@@ -21,9 +21,9 @@ let list = [];
 const PER = 48;
 let page = Math.max(1, +new URLSearchParams(location.search).get("page") || 1);
 
-// Dots menu choices that are a kind of layout (the rest are first kolams or n × n grids).
+// Dot layout menu choices that are a kind of layout (the rest are first kolams or n × n grids).
 const KINDS = ["figure", "rows", "idukku", "diamond", "circle", "hex", "cross", "star", "ring", "hridaya"];
-// Dots menu choices that are a set of kolams (see tools/add-set-kolams.mjs), not a layout.
+// Dot layout menu choices that are a set of kolams (see tools/add-set-kolams.mjs), not a layout.
 const SETS = ["lines", "border"];
 const matches = (k) => {
     const kind = k.shape ? k.shape.split("-")[0] : "";

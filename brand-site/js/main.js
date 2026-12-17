@@ -53,11 +53,11 @@ SMALL.addEventListener("change", () => {
   if (view.model) view.draw();
 });
 
-// Which symmetries an outline allows, found once by trying each. A fish takes a mirror; an
+// Which symmetries an outline allows as one line, found once by trying each. A fish takes a mirror; an
 // elephant, facing one way, takes none.
 const allows = new WeakMap();
 const allowed = (grid) => {
-  if (!allows.has(grid)) allows.set(grid, new Set(["c4", "d2", "c2"].filter((sym) => generate({ grid, symmetry: sym, seed: 1, attempts: 8 }).symmetry === sym)));
+  if (!allows.has(grid)) allows.set(grid, new Set(["c4", "d2", "c2"].filter((sym) => { const r = generate({ grid, symmetry: sym, seed: 1, attempts: 8 }); return r.symmetry === sym && r.count === 1; })));
   return allows.get(grid);
 };
 const show = (el, on) => { el.style.display = on ? "" : "none"; };
