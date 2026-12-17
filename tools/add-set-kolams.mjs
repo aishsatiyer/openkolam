@@ -109,14 +109,14 @@ if (!haveSet.has("border")) {
 // Level follows the dots on an arm (the levels the line jumps between); time, a second a dot and
 // most of a second a step, as for the grid kolams.
 if (!haveSet.has("classic")) {
-  const plan = [[3, 8], [5, 8], [7, 8], [9, 8], [6, 8], [3, 4], [5, 4], [7, 4], [9, 4], [2, 5], [3, 5], [4, 5], [6, 5], [7, 5], [8, 5],
-    [5, 6], [7, 6], [6, 4], [6, 16], [3, 7], [4, 7], [5, 7], [6, 7], [4, 9], [5, 9], [7, 9], [8, 9], [6, 9], [3, 10], [7, 10], [6, 10], [5, 12], [7, 12]];
-  for (const [m, n] of plan) {
+  // At most 5 dots an arm, so the kolam stays open; the inward style only on 2 or 3 dots and 5 arms or more.
+  const plan = [[3, 8], [3, 8, 1], [5, 8], [2, 5], [2, 5, 1], [3, 5], [3, 5, 1], [4, 5], [2, 7], [2, 7, 1], [3, 7], [3, 7, 1], [4, 7], [3, 4], [3, 13], [5, 4], [2, 3], [2, 15], [4, 3], [5, 3], [5, 6], [5, 7], [2, 9], [2, 9, 1], [4, 9], [5, 9], [2, 11], [2, 11, 1], [3, 10], [3, 10, 1], [3, 11], [3, 11, 1], [2, 13]];
+  for (const [m, n, inward] of plan) {
     const lines = hridayaLines(m, n);
     if (!lines) throw new Error(`hridaya ${m} ${n} leaves dots out`);
-    const k = { n: m, w: 2 * m + 3, h: 2 * m + 3, shape: `hridaya-${m}-${n}`, sym: "c4", g: "1", id: ++id, set: "classic" };
+    const k = { n: m, w: 2 * m + 3, h: 2 * m + 3, shape: `hridaya-${m}-${n}${inward ? "-in" : ""}`, sym: "c4", g: "1", id: ++id, set: "classic" };
     if (lines > 1) k.loops = lines;
-    k.lv = m <= 3 ? 2 : m <= 5 ? 3 : m <= 7 ? 4 : 5;
+    k.lv = m <= 2 ? 1 : m <= 3 ? 2 : 3;
     k.t = Math.round(1.8 * m * n);
     added.push(k);
   }

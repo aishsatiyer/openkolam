@@ -31,7 +31,7 @@ const gridFor = (w, h = w, shape) => { const key = `${w}x${h}${shape || ""}`; re
 
 /** Entry -> { grid, state, orbits, orbitOf }. Gap bits are stored as hex with a leading 1. */
 export function modelFor(k) {
-  if (isRadial(k.shape)) { const { m, n } = radialOf(k.shape); return hridayaModel(m, n); }
+  if (isRadial(k.shape)) { const { m, n, inward } = radialOf(k.shape); return hridayaModel(m, n, { inward }); }
   const grid = gridFor(k.w ?? k.n, k.h ?? k.n, k.shape);
   const bits = BigInt("0x" + k.g).toString(2).slice(1);
   const state = Uint8Array.from(bits, (c) => +c);

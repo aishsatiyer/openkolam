@@ -68,12 +68,14 @@ function wrap(P) {
     }
     // On to the next dot in an arc bulging away from the centre, the traditional stroke.
     const mid = [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2], away = norm([mid[0] - centre[0], mid[1] - centre[1]]);
-    const len = Math.hypot(c[0] - b[0], c[1] - b[1]) * BULGE;
+    const len = Math.hypot(c[0] - b[0], c[1] - b[1]) * bulge;
     out.push([mid[0] + away[0] * len, mid[1] + away[1] * len]);
   }
   return out;
 }
+// Outward is the usual stroke; "-in" kolams bulge towards the centre, the other traditional one.
 const BULGE = 0.16;
+let bulge = BULGE;
 let centre = [0, 0];
 const norm = ([x, y]) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
 
@@ -81,7 +83,8 @@ const norm = ([x, y]) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l
  * A model the renderer can draw like any other: a grid with dots and a size, and its loops already
  * traced (each with its SVG path), so nothing here needs the square grid's gaps.
  */
-export function hridayaModel(m, n) {
+export function hridayaModel(m, n, { inward = false } = {}) {
+  bulge = inward ? -BULGE * 1.4 : BULGE;
   const R = STEP * (m + 1.5), W = 2 * R, H = 2 * R;
   // Arm 0 points straight up, so an 8-armed one stands on a point like a lotus.
   const xy = (arm, lv) => { const a = (2 * Math.PI * arm) / n - Math.PI / 2; const r = STEP * (lv + 0.5); return [R + r * Math.cos(a), R + r * Math.sin(a)]; };
@@ -90,9 +93,9 @@ export function hridayaModel(m, n) {
   const dots = [];
   for (let arm = 0; arm < n; arm++) for (let lv = 1; lv <= m; lv++) dots.push(xy(arm, lv));
   const loops = walk.map((w) => { const points = wrap(w.map(([a, l]) => xy(a, l))); return { points, d: closedCurve(points), segments: w.length }; });
-  const grid = { w: 0, h: 0, W, H, shape: `hridaya-${m}-${n}`, dots, internal: [], edges: [], free: true, tilt: false, radial: true, m, n };
+  const grid = { w: 0, h: 0, W, H, shape: `hridaya-${m}-${n}${inward ? "-in" : ""}`, dots, internal: [], edges: [], free: true, tilt: false, radial: true, m, n };
   return { grid, state: new Uint8Array(0), loops, count: loops.length, symmetry: "none", orbits: [], orbitOf: [] };
 }
 
-export const isRadial = (shape) => /^hridaya-\d+-\d+$/.test(shape || "");
-export const radialOf = (shape) => { const [, m, n] = /^hridaya-(\d+)-(\d+)$/.exec(shape).map(Number); return { m, n }; };
+export const isRadial = (shape) => /^hridaya-\d+-\d+(-in)?$/.test(shape || "");
+export const radialOf = (shape) => { const [, m, n, inw] = /^hridaya-(\d+)-(\d+)(-in)?$/.exec(shape); return { m: +m, n: +n, inward: !!inw }; };
