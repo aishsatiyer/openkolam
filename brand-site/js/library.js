@@ -136,7 +136,8 @@ function build(data) {
   const rowsOf = (n) => { const r = (n - 1) / 2; return Array.from({ length: n }, (_, j) => 2 * (r - Math.abs(j - r)) + 1).join("·"); };
   const isRows = (k, kind) => (k.shape || "").startsWith(kind + "-");
   // Figures: the dots in the outline of a thing, a lamp, a pot, a fish. New to most, so near the top.
-  groups.push(["Figures", list.filter((k) => isRows(k, "figure")), ""]);
+  const figSet = (k) => FIGURES[k.shape.slice(7)]?.set;
+  for (const [set, title] of [["animals", "Animals"], ["birds", "Birds"], ["puja", "Puja"], ["things", "Figures"]]) groups.push([title, list.filter((k) => isRows(k, "figure") && figSet(k) === set), ""]);
   groups.push(["Rows of dots", list.filter((k) => isRows(k, "rows")), ""]);
   groups.push(["Staggered rows", list.filter((k) => isRows(k, "idukku")), ""]);
   // Outlines: one group each, in this order.

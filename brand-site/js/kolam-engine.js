@@ -95,9 +95,10 @@ export function rowLayout(shape) {
  * Figures: the dots set out in the outline of a thing, the way a kolam for a festival or a
  * doorstep shows a lamp, a pot or a fish. Drawn as maps, one row of text per row of dots
  * (x a dot, . none). The sikku line runs round them, and the outline shows through it.
+ * set groups them in the library: animals, birds, puja, things.
  */
 export const FIGURES = {
-  lamp: { name: "Lamp", about: "Kuthu vilakku, the brass lamp: flame, bowl, stem and foot.", map: [
+  lamp: { set: "puja", name: "Lamp", about: "Kuthu vilakku, the brass lamp: flame, bowl, stem and foot.", map: [
     ".....x.....",
     "....xxx....",
     "....xxx....",
@@ -111,7 +112,7 @@ export const FIGURES = {
     "..xxxxxxx..",
     ".xxxxxxxxx.",
   ] },
-  pot: { name: "Pot", about: "The Pongal pot, mango leaves at its mouth, boiling over.", map: [
+  pot: { set: "things", name: "Pot", about: "The Pongal pot, mango leaves at its mouth, boiling over.", map: [
     ".x...x...x.",
     ".xx..x..xx.",
     "..xxxxxxx..",
@@ -123,7 +124,7 @@ export const FIGURES = {
     ".xxxxxxxxx.",
     "..xxxxxxx..",
   ] },
-  tower: { name: "Gopuram", about: "A temple tower: stepped tiers, the kalasam on top, the gate below.", map: [
+  tower: { set: "things", name: "Gopuram", about: "A temple tower: stepped tiers, the kalasam on top, the gate below.", map: [
     ".....x.....",
     "....xxx....",
     "...xxxxx...",
@@ -136,7 +137,7 @@ export const FIGURES = {
     "xxxx...xxxx",
     "xxxx...xxxx",
   ] },
-  fish: { name: "Fish", about: "Meen, a sign of plenty: round body, forked tail.", map: [
+  fish: { set: "animals", name: "Fish", about: "Meen, a sign of plenty: round body, forked tail.", map: [
     "....xxxx.....x",
     "..xxxxxxxx..xx",
     ".xxxxxxxxxxxxx",
@@ -145,7 +146,7 @@ export const FIGURES = {
     "..xxxxxxxx..xx",
     "....xxxx.....x",
   ] },
-  butterfly: { name: "Butterfly", about: "Four wings that meet at a narrow body.", map: [
+  butterfly: { set: "animals", name: "Butterfly", about: "Four wings that meet at a narrow body.", map: [
     "xxx.....xxx",
     "xxxx...xxxx",
     "xxxxx.xxxxx",
@@ -156,7 +157,7 @@ export const FIGURES = {
     "xxxx...xxxx",
     "xxx.....xxx",
   ] },
-  lotus: { name: "Lotus", about: "Thamarai: petals opening upward from a round heart.", map: [
+  lotus: { set: "things", name: "Lotus", about: "Thamarai: petals opening upward from a round heart.", map: [
     ".....x.....",
     "....xxx....",
     ".x..xxx..x.",
@@ -168,7 +169,7 @@ export const FIGURES = {
     ".....x.....",
     "..xxxxxxx..",
   ] },
-  bell: { name: "Bell", about: "The temple bell, its handle and tongue.", map: [
+  bell: { set: "puja", name: "Bell", about: "The temple bell, its handle and tongue.", map: [
     ".....x.....",
     "....xxx....",
     "...xxxxx...",
@@ -179,7 +180,7 @@ export const FIGURES = {
     "xxxxxxxxxxx",
     ".....x.....",
   ] },
-  mango: { name: "Mango", about: "Manga, the paisley: a drop with its tip curled over.", map: [
+  mango: { set: "things", name: "Mango", about: "Manga, the paisley: a drop with its tip curled over.", map: [
     ".......xx..",
     ".....xxxx..",
     "...xxxxxxx.",
@@ -190,7 +191,7 @@ export const FIGURES = {
     ".xxxxxxx...",
     "..xxxxx....",
   ] },
-  heart: { name: "Heart", about: "Two rounds that meet in a point.", map: [
+  heart: { set: "things", name: "Heart", about: "Two rounds that meet in a point.", map: [
     ".xxx...xxx.",
     "xxxxx.xxxxx",
     "xxxxxxxxxxx",
@@ -201,7 +202,7 @@ export const FIGURES = {
     "....xxx....",
     ".....x.....",
   ] },
-  kite: { name: "Kite", about: "Pattam: a diamond on the wind, its tail behind.", map: [
+  kite: { set: "things", name: "Kite", about: "Pattam: a diamond on the wind, its tail behind.", map: [
     "....x......",
     "...xxx.....",
     "..xxxxx....",
@@ -213,7 +214,7 @@ export const FIGURES = {
     ".....xx....",
     "......x....",
   ] },
-  flower: { name: "Flower", about: "Poo: eight petals round a heart, a window between each pair.", map: [
+  flower: { set: "things", name: "Flower", about: "Poo: eight petals round a heart, a window between each pair.", map: [
     "....xxx....",
     "...xxxxx...",
     ".xx.xxx.xx.",
@@ -224,7 +225,7 @@ export const FIGURES = {
     "...xxxxx...",
     "....xxx....",
   ] },
-  moon: { name: "Crescent", about: "Pirai, the new moon: a curve thick in the middle, thin at the tips.", map: [
+  moon: { set: "things", name: "Crescent", about: "Pirai, the new moon: a curve thick in the middle, thin at the tips.", map: [
     "...xxxx..",
     ".xxxxx...",
     "xxxx.....",
@@ -234,13 +235,151 @@ export const FIGURES = {
     ".xxxxx...",
     "...xxxx..",
   ] },
-  garland: { name: "Thoranam", about: "The mango-leaf garland hung over a doorway.", map: [
+  garland: { set: "things", name: "Thoranam", about: "The mango-leaf garland hung over a doorway.", map: [
     "xxxxxxxxxxxxxxx",
     "xxxxxxxxxxxxxxx",
     ".x...x...x...x.",
     "xxx.xxx.xxx.xxx",
     "xxx.xxx.xxx.xxx",
     ".x...x...x...x.",
+  ] },
+  elephant: { set: "animals", name: "Elephant", about: "Yaanai: the temple elephant, trunk curled.", map: [
+    "...xxxx........",
+    "..xxxxxxxxxxx..",
+    ".xxxxxxxxxxxxx.",
+    "xxxxxxxxxxxxxxx",
+    "xx.xxxxxxxxxxxx",
+    "x..xxxxxxxxxxx.",
+    "x..xx.xx.xx.xx.",
+    "x..xx.xx.xx.xx.",
+    "xx.............",
+  ] },
+  cow: { set: "animals", name: "Cow", about: "Pasu, horned, as drawn for Maattu Pongal.", map: [
+    "...........x.x.",
+    "..........xxxx.",
+    ".xxxxxxxxxxxxxx",
+    "xxxxxxxxxxxxxx.",
+    ".xxxxxxxxxxx...",
+    ".xxxxxxxxxxx...",
+    ".xx.xx..xx.xx..",
+    ".xx.xx..xx.xx..",
+  ] },
+  turtle: { set: "animals", name: "Turtle", about: "Aamai, seen from above: shell, head, four feet.", map: [
+    ".....xxx.....",
+    "......x......",
+    "..x.xxxxx.x..",
+    "..xxxxxxxxx..",
+    "...xxxxxxx...",
+    "..xxxxxxxxx..",
+    "...xxxxxxx...",
+    "..xxxxxxxxx..",
+    "..x.xxxxx.x..",
+    "......x......",
+  ] },
+  cobra: { set: "animals", name: "Cobra", about: "Naagam: the hood spread, the body in an S below.", map: [
+    "...xxxxx...",
+    "..xxxxxxx..",
+    ".xxxxxxxxx.",
+    ".xxx.x.xxx.",
+    ".xxxxxxxxx.",
+    "..xxxxxxx..",
+    "...xxxxx...",
+    "....xxx....",
+    "....xxx....",
+    "...xxx.....",
+    "..xxx......",
+    "..xxx......",
+    "...xxx.....",
+    "....xxx....",
+    ".....xxx...",
+    ".....xxx...",
+    "....xxx....",
+  ] },
+  peacock: { set: "birds", name: "Peacock", about: "Mayil, crested, its long tail sweeping behind.", map: [
+    "..x.x..............",
+    "..xxx..............",
+    ".xxxx..............",
+    "xxxxx..............",
+    "..xxx..............",
+    "..xxx..............",
+    "..xxxxx............",
+    "..xxxxxxxx.........",
+    "...xxxxxxxxxx......",
+    "....xxxxxxxxxxxx...",
+    ".....xxxxxxxxxxxxxx",
+    "......xx...xxxxxxxx",
+    "......xx.......xxx.",
+    ".....xxx...........",
+  ] },
+  swan: { set: "birds", name: "Swan", about: "Annam, long-necked, on the water.", map: [
+    "..xx.........",
+    ".xxxx........",
+    "..xx.........",
+    "..xx.........",
+    "..xx...xx....",
+    "..xxxxxxxxx..",
+    "..xxxxxxxxxxx",
+    "...xxxxxxxxx.",
+    "....xxxxxxx..",
+  ] },
+  parrot: { set: "birds", name: "Parrot", about: "Kili, perched, its tail hanging.", map: [
+    "..xxx.....",
+    ".xxxxx....",
+    "xxx.xx....",
+    "x..xxxx...",
+    "...xxxxx..",
+    "...xxxxxx.",
+    "....xxxxx.",
+    "....xxxxx.",
+    ".....xxx..",
+    ".....xxx..",
+    "......xx..",
+    "......xx..",
+    ".......x..",
+  ] },
+  kalasam: { set: "puja", name: "Kalasam", about: "The pot of the puja: a coconut on mango leaves.", map: [
+    "....xxx....",
+    "...xxxxx...",
+    ".xx.xxx.xx.",
+    "..xxxxxxx..",
+    "....xxx....",
+    "..xxxxxxx..",
+    ".xxxxxxxxx.",
+    "xxxxxxxxxxx",
+    "xxxxxxxxxxx",
+    ".xxxxxxxxx.",
+    "...xxxxx...",
+  ] },
+  diya: { set: "puja", name: "Agal", about: "The small clay lamp of Karthigai.", map: [
+    ".....x.....",
+    "....xxx....",
+    "....xxx....",
+    ".....x.....",
+    "xxxxxxxxxxx",
+    ".xxxxxxxxx.",
+    "...xxxxx...",
+  ] },
+  tulasi: { set: "puja", name: "Tulasi", about: "The tulasi plant in its raised stone pot.", map: [
+    "..x.x.x..",
+    "..xxxxx..",
+    ".x.xxx.x.",
+    ".xxxxxxx.",
+    "...xxx...",
+    ".xxxxxxx.",
+    ".xxxxxxx.",
+    ".xxxxxxx.",
+    ".xxxxxxx.",
+    "xxxxxxxxx",
+  ] },
+  plate: { set: "puja", name: "Aarti plate", about: "The plate of the aarti, a flame at its centre.", map: [
+    "......x......",
+    ".....xxx.....",
+    "......x......",
+    "...xxxxxxx...",
+    ".xxxxxxxxxxx.",
+    "xxxxxxxxxxxxx",
+    ".xxxxxxxxxxx.",
+    "...xxxxxxx...",
   ] },
 };
 
