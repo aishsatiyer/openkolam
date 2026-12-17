@@ -45,7 +45,7 @@ function build(src) {
   setKolamLinks(src.hash);
 
   // Opening
-  const hero = new KolamView($("#hero"), { ...KOLAM, ornament: false, stroke: 0.16, dotR: 0.17, pad: 0.5, label: "The kolam this page is about" });
+  const hero = new KolamView($("#hero"), { ...KOLAM, colorLoops: false, ornament: false, stroke: 0.16, dotR: 0.17, pad: 0.5, label: "The kolam this page is about" });
   hero.setModel(model);
   hero.play();
   $("#kicker").textContent = `${src.title} · ${outlineName(grid.shape) ? `${outlineName(grid.shape)} of ${grid.dots.length}` : grid.shape ? rowsTxt + (grid.tilt ? " staggered" : "") : `${w} × ${h}`} pulli`;

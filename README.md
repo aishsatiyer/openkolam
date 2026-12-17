@@ -44,7 +44,7 @@ tools/              the local server, the checks, and scripts for the library an
 ```
 
 `data/library.json` is the library itself; each kolam is about 80 bytes. To add kolams on new
-row layouts, `node ../tools/add-shape-kolams.mjs` for circles, hexagons, crosses, stars and rings, or to recompute every level and drawing time after changing how they are scored (run from `brand-site`):
+row layouts, `node ../tools/add-shape-kolams.mjs` for circles, hexagons, crosses and rings, `node ../tools/add-pattern-kolams.mjs` for kolams drawn from patterns (bands, chains, spokes, nets, weaves), or to recompute every level and drawing time after changing how they are scored (run from `brand-site`):
 
 ```
 node ../tools/add-row-kolams.mjs

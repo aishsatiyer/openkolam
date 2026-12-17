@@ -13,7 +13,6 @@ export const SHAPES = [
   "circle-7", "circle-9", "circle-11", "circle-13",
   "hex-3", "hex-4", "hex-5",
   "cross-3-9", "cross-3-11", "cross-5-11", "cross-5-13",
-  "star-9", "star-11", "star-13",
   "ring-square-9-3", "ring-square-11-5", "ring-square-13-7-3",
   "ring-diamond-11-5", "ring-diamond-13-7-3", "ring-diamond-15-9-3",
   "ring-circle-11-5", "ring-circle-13-7-3",
