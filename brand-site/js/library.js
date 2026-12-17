@@ -23,7 +23,7 @@ const SYM = { c4: "Turning", d2: "Mirror", c2: "Half-turn", none: "Free" };
 
 mountWordmark();
 
-const filter = { size: "all", pat: "all", sym: "all", lv: "all", time: "all" };
+const filter = { size: "all", pat: "all", sym: "all", lv: "all", time: "all", order: "lib" };
 // The pattern a kolam was drawn from (see kolam-motifs.js), by family: "bands-round" is bands.
 const family = (k) => (k.p ? k.p.split("-")[0] : "");
 // Drawing time, in seconds, for each choice of the Time filter.
@@ -53,7 +53,13 @@ let card = null, drawn = null;
 /** Show the kolams that pass the filters, one page of them, and the page numbers. Only the
  *  page on show is built: a few dozen cards, not the whole library. */
 function apply() {
-  const hits = ordered.filter((o) => matches(o.k));
+  let hits = ordered.filter((o) => matches(o.k));
+  // Easiest or hardest first: one list across the groups, by level, then drawing time.
+  if (filter.order !== "lib") {
+    const dir = filter.order === "easy" ? 1 : -1;
+    const g = { title: filter.order === "easy" ? "Easiest first" : "Hardest first", all: "", items: hits };
+    hits = hits.map((o) => ({ k: o.k, group: g })).sort((a, b) => dir * (a.k.lv - b.k.lv || a.k.t - b.k.t) || a.k.id - b.k.id);
+  }
   const pages = Math.max(1, Math.ceil(hits.length / PER));
   page = Math.min(Math.max(1, page), pages);
   const from = (page - 1) * PER, on = hits.slice(from, from + PER);
@@ -103,7 +109,7 @@ $("#pages").addEventListener("click", (e) => {
 for (const b of $$("#f-lv [data-v]")) if (b.dataset.v !== "all") b.innerHTML = levelDots(+b.dataset.v);
 const closeMenus = (except) => { for (const m of $$(".menu")) if (m !== except) { m.hidden = true; m.previousElementSibling.setAttribute("aria-expanded", "false"); } };
 const showChoice = (menu) => { const on = $(":scope > .pill.on", menu); menu.previousElementSibling.querySelector(".v").innerHTML = on.innerHTML; };
-for (const [id, key] of [["#f-size", "size"], ["#f-pat", "pat"], ["#f-lv", "lv"], ["#f-time", "time"], ["#f-sym", "sym"]]) {
+for (const [id, key] of [["#f-size", "size"], ["#f-pat", "pat"], ["#f-lv", "lv"], ["#f-time", "time"], ["#f-sym", "sym"], ["#f-ord", "order"]]) {
   const menu = $(id), btn = menu.previousElementSibling;
   showChoice(menu);
   btn.addEventListener("click", () => { const open = menu.hidden; closeMenus(); menu.hidden = !open; btn.setAttribute("aria-expanded", String(open)); });
