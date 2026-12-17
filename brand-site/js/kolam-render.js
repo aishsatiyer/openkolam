@@ -99,6 +99,10 @@ export class KolamView {
       const cx = W / 2, cy = H / 2;
       this.root.setAttribute("transform", `rotate(45 ${cx} ${cy})`);
       this.svg.setAttribute("viewBox", `${cx - hx - p} ${cy - hx - p} ${2 * (hx + p)} ${2 * (hx + p)}`);
+    } else if (this.model.grid.padi) {
+      // A padi kolam fills its own box: the lines, not the few dots, set its size.
+      this.root.removeAttribute("transform");
+      this.svg.setAttribute("viewBox", `${-p} ${-p} ${W + 2 * p} ${H + 2 * p}`);
     } else if (this.model.grid.free) {
       // Fit the box to the dots; staggered rows are the square grid turned 45°.
       const { dots, tilt } = this.model.grid, cx = W / 2, cy = H / 2, s = Math.SQRT1_2;

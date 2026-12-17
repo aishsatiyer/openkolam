@@ -35,7 +35,7 @@ const view = new KolamView($("#kolam"), {
     const lib = state.lib && Array.from(v.model.state).join("") === state.lib.bits ? state.lib.k : null;
     if (lib && (v.model.loops || v.count > 1)) {
       setKolamLinks("#k-" + lib.id);
-      status.textContent = v.count === 1 ? "One line" : `${v.count} lines`;
+      status.textContent = v.model.grid.padi ? "Padi kolam" : v.count === 1 ? "One line" : `${v.count} lines`;
       status.classList.remove("split");
       $("#level").innerHTML = `${levelDots(lib.lv)}<span class="time">${duration(lib.t)}</span>`;
       return;

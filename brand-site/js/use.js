@@ -19,11 +19,11 @@ const SAY = {
   steps: `The same line in ${STEPS} steps. Start at the open ring and follow the pen.`,
   answer: "The answer: one line, round every dot.",
 };
-// A padi kolam is straight lines in steps, not one line round the dots: its own words.
+// A padi kolam is bands of lines, not one line round the dots: its own words.
 const SAY_PADI = {
-  dots: "Draw straight lines round these dots, in steps, two or three side by side. No line crosses another.",
+  dots: "Mark these dots first. Draw the square in bands of lines that cross at the corners, then open the bands into petals.",
   steps: `The same kolam in ${STEPS} steps: each line a little further every time.`,
-  answer: "The answer: the lines in steps round the dots.",
+  answer: "The answer: bands of lines in a square, crossing at the corners, opening into petals.",
 };
 const KINDS = ["dots", "steps", "answer"];
 

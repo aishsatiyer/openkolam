@@ -589,5 +589,5 @@ function home() {
 for (const el of document.querySelectorAll("[data-ic]")) el.outerHTML = icon(el.dataset.ic);
 
 if (!location.hash) home();
-else kolamFromHash().then((src) => { if (src.radial) throw new Error(src.padi ? "this is a padi kolam, straight lines in steps, not a line round dots. Open it in the Studio." : "this is a hridaya kamalam, drawn on arms round a centre, not on a grid. Open it in the Studio."); return build(src); }).catch((e) => { $("#panel").textContent = "This kolam could not be read: " + e.message; console.error(e); });
+else kolamFromHash().then((src) => { if (src.radial) throw new Error(src.padi ? "this is a padi kolam, drawn in bands of lines, not one line round dots. Open it in the Studio." : "this is a hridaya kamalam, drawn on arms round a centre, not on a grid. Open it in the Studio."); return build(src); }).catch((e) => { $("#panel").textContent = "This kolam could not be read: " + e.message; console.error(e); });
 window.addEventListener("hashchange", () => location.reload());

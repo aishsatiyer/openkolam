@@ -10,7 +10,7 @@ export const rowsName = (shape) => { const m = /^(rows|idukku)-(.+)$/.exec(shape
 /** The outline of a kolam cut to a shape, in words: "circle", "diamond ring with an island" … */
 export const outlineName = (shape) => {
   if (isRadial(shape)) { const { m, n } = radialOf(shape); return `hridaya kamalam, ${n} arms of ${m} dots`; }
-  if (isPadi(shape)) { const { motif, lines } = padiOf(shape); return `padi kolam, ${PADI[motif].name.toLowerCase()} in ${lines} lines`; }
+  if (isPadi(shape)) { const { motif, lines } = padiOf(shape); return `padi kolam, ${PADI[motif].name.toLowerCase()}, bands of ${lines} lines`; }
   const f = /^figure-([a-z]+)$/.exec(shape || "");
   if (f) return FIGURES[f[1]]?.name.toLowerCase() || "";
   const m = /^(circle|hex|cross|star|ring-(square|diamond|circle))-((?:\d+-?)+)$/.exec(shape || "");

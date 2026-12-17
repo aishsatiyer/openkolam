@@ -85,18 +85,13 @@ for (const k of libAll.filter((x) => isRadial(x.shape))) {
   ok(met.size === m * n && w.reduce((a, l) => a + l.length, 0) === m * n, `Nº ${k.id}: hridaya dots met once each`);
   ok(k.lv >= 1 && k.lv <= 5 && Number.isInteger(k.t) && k.t > 0, `Nº ${k.id}: level and time`);
 }
-// Padi kolam: the design traces (no cells meeting only at a corner), as many lines as the entry
-// says, every corner square, no two lines crossing, and a level and time.
+// Padi kolam: the design builds, as many lines as the entry says, every point inside the
+// drawing, and a level and time.
 for (const k of libAll.filter((x) => isPadi(x.shape))) {
   let m;
   try { m = padiModel(k.shape); } catch (e) { ok(false, `Nº ${k.id}: padi ${e.message}`); continue; }
   ok(m.count === k.loops && k.set === "padi", `Nº ${k.id}: padi lines`);
-  ok(m.loops.every((l) => l.points.every((p, i, P) => { const q = P[(i + 1) % P.length]; return Math.abs(p[0] - q[0]) < 1e-9 || Math.abs(p[1] - q[1]) < 1e-9; })), `Nº ${k.id}: padi corners square`);
-  const segs = m.loops.map((l) => l.points.map((p, i, P) => [p, P[(i + 1) % P.length]]));
-  const cross = (a, b) => { const [p, q] = a, [r, t] = b; const hA = Math.abs(p[1] - q[1]) < 1e-9, hB = Math.abs(r[1] - t[1]) < 1e-9; if (hA === hB) return false; const [H, V] = hA ? [a, b] : [b, a]; const y = H[0][1], x = V[0][0]; return x > Math.min(H[0][0], H[1][0]) + 1e-6 && x < Math.max(H[0][0], H[1][0]) - 1e-6 && y > Math.min(V[0][1], V[1][1]) + 1e-6 && y < Math.max(V[0][1], V[1][1]) - 1e-6; };
-  let crossed = false;
-  for (let i = 0; i < segs.length && !crossed; i++) for (let j = i + 1; j < segs.length && !crossed; j++) for (const a of segs[i]) { if (segs[j].some((b) => cross(a, b))) { crossed = true; break; } }
-  ok(!crossed, `Nº ${k.id}: padi lines cross`);
+  ok(m.loops.every((l) => l.points.every(([x, y]) => x >= 0 && y >= 0 && x <= m.grid.W && y <= m.grid.H)), `Nº ${k.id}: padi inside its box`);
   ok(k.lv >= 1 && k.lv <= 5 && Number.isInteger(k.t) && k.t > 0, `Nº ${k.id}: level and time`);
 }
 for (const k of lib) {
