@@ -4,11 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OpenKolam</title>
-<meta name="claude:search" content="OpenKolam, a free kolam studio. A white single-line kolam drawn in rice flour on a red oxide floor. Tap between dots to change the line, pick the size and symmetry, add petals and a centre flower if you like, learn to draw the kolam step by step, read its maths, or browse the library of over 950 kolams.">
+<meta name="description" content="A free, open-source kolam studio. Draw single-line sikku kolams on a dot grid, learn them stroke by stroke, and print practice sheets.">
+<link rel="canonical" href="https://openkolamart.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OpenKolam">
+<meta property="og:title" content="OpenKolam">
+<meta property="og:description" content="A free, open-source kolam studio. Draw single-line sikku kolams on a dot grid, learn them stroke by stroke, and print practice sheets.">
+<meta property="og:url" content="https://openkolamart.vercel.app/">
+<meta property="og:image" content="https://openkolamart.vercel.app/img/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="claude:search" content="OpenKolam, a free kolam studio. A white single-line kolam drawn in rice flour on a red oxide floor. Tap between dots to change the line, pick the size and symmetry, add petals and a centre flower if you like, learn to draw the kolam step by step, read its maths, or browse the library of over 1,200 kolams.">
 <meta name="theme-color" content="#8a3220">
 <!-- A first visit begins in the library, where the kinds of kolam are laid out to choose from.
-     A link to a kolam (#k-…, #s-…) still opens here. theme.js marks every visit. -->
-<script>try{if(!location.hash&&!localStorage.getItem("openkolam-seen"))location.replace("library.html")}catch(e){}</script>
+     A link to a kolam (#k-…, #s-…) still opens here, and so do search crawlers. theme.js marks every visit. -->
+<script>try{if(!location.hash&&!/bot|crawl|spider|slurp|lighthouse/i.test(navigator.userAgent)&&!localStorage.getItem("openkolam-seen"))location.replace("library.html")}catch(e){}</script>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="img/icon-48.png" type="image/png" sizes="48x48">
 <link rel="apple-touch-icon" href="img/icon-180.png">
