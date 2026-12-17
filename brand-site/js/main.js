@@ -11,7 +11,9 @@ const randomSeed = () => 1 + Math.floor(Math.random() * 99999);
 
 mountWordmark();
 
-const state = { n: 7, sym: "c4", seed: randomSeed() };
+// figure: the outline grid while a figure kolam (a fish, a lamp) is showing. A figure has one
+// size, so the dot buttons hide, and a symmetry button fills the same outline again.
+const state = { n: 7, sym: "c4", seed: randomSeed(), figure: null };
 const status = $("#status");
 const view = new KolamView($("#kolam"), {
   ...KOLAM,
@@ -40,13 +42,27 @@ SMALL.addEventListener("change", () => {
   if (view.model) view.draw();
 });
 
+// Which symmetries an outline allows, found once by trying each. A fish takes a mirror; an
+// elephant, facing one way, takes none.
+const allows = new WeakMap();
+const allowed = (grid) => {
+  if (!allows.has(grid)) allows.set(grid, new Set(["c4", "d2", "c2"].filter((sym) => generate({ grid, symmetry: sym, seed: 1, attempts: 8 }).symmetry === sym)));
+  return allows.get(grid);
+};
+const show = (el, on) => { el.style.display = on ? "" : "none"; };
 function sync() {
+  const fig = state.figure, ok = fig && allowed(fig);
+  show($("#size"), !fig); show($("#size").nextElementSibling, !fig);
+  for (const b of $$("#sym button")) show(b, !fig || ok.has(b.dataset.s));
+  show($("#sym"), !fig || ok.size > 0); show($("#sym").nextElementSibling, !fig || ok.size > 0);
   for (const b of $$("#size button")) b.classList.toggle("on", +b.dataset.n === state.n);
   for (const b of $$("#sym button")) b.classList.toggle("on", b.dataset.s === state.sym);
 }
 function draw(seed = randomSeed()) {
   state.seed = seed;
-  view.setModel(generate({ w: state.n, seed, symmetry: state.sym }));
+  const m = state.figure ? generate({ grid: state.figure, seed, symmetry: state.sym, attempts: 30 }) : generate({ w: state.n, seed, symmetry: state.sym });
+  if (state.figure) state.sym = symKind(m.symmetry);
+  view.setModel(m);
   view.play();
   $("#label").textContent = "";
   sync();
@@ -130,8 +146,9 @@ function toggleDecor() {
 // A beginner's "New kolam" picks from the small ones in the library, not from a random big grid.
 let easy = null;
 function showLib(k, list) {
-  Object.assign(state, { n: k.n, sym: symKind(k.sym) });
-  view.setModel(modelFor(k));
+  const model = modelFor(k);
+  Object.assign(state, { n: k.n, sym: symKind(k.sym), figure: /^figure-/.test(k.shape || "") ? model.grid : null });
+  view.setModel(model);
   view.play();
   $("#label").innerHTML = easy ? `Nº ${pad3(k.id)} · <a href="learn.html#k-${k.id}">Learn to draw it</a>` : `Nº ${pad3(k.id)}`;
   sync();
@@ -139,6 +156,7 @@ function showLib(k, list) {
   refreshVariations();
 }
 function newKolam() {
+  state.figure = null;
   if (!easy) return draw();
   const next = easy.filter((k) => k.id !== view.model?.libId);
   const k = next[Math.floor(Math.random() * next.length)];
