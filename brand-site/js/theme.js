@@ -759,3 +759,8 @@ function wireNav(brand) {
   new ResizeObserver(measure).observe(head);
   measure();
 }
+
+// Offline and installable: sw.js saves the site on the first visit (see sw.js).
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  addEventListener("load", () => navigator.serviceWorker.register(new URL("../sw.js", import.meta.url)).catch(() => {}));
+}

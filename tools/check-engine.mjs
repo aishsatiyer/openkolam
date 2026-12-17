@@ -1,5 +1,6 @@
 // Checks the site's engine and library. Run from the repository root:  node tools/check-engine.mjs
 import fs from "node:fs";
+import { execSync } from "node:child_process";
 import {
   createGrid, emptyState, countLoops, generate, gcd, computeOrbits, rowLayout,
 } from "../brand-site/js/kolam-engine.js";
@@ -98,7 +99,17 @@ for (const k of lib) {
   ok(seen.size === K && [...seen.values()].every((v) => v === 1), `Nº ${k.id}: pieces miss or repeat a step`);
 }
 
-// 8. Studio links carry every shape (the pattern in js/lib-data.js).
+// 8. Offline: sw.js saves every file of the site that git keeps.
+{
+  const sw = fs.readFileSync(new URL("../brand-site/sw.js", import.meta.url), "utf8");
+  const listed = new Set([...sw.slice(sw.indexOf("const FILES"), sw.indexOf("];")).matchAll(/"([^"]+)"/g)].map((m) => m[1]));
+  const root = new URL("../brand-site/", import.meta.url);
+  const tracked = execSync("git ls-files", { cwd: root }).toString().trim().split("\n");
+  for (const f of tracked) if (f !== "sw.js") ok(listed.has(f), `sw.js does not save ${f}`);
+  for (const f of listed) if (f !== "./") ok(fs.existsSync(new URL(f, root)), `sw.js lists ${f}, which is missing`);
+}
+
+// 9. Studio links carry every shape (the pattern in js/lib-data.js).
 const hash = /^s-(\d+)-(\d+)-([a-z0-9]+)-([0-9a-f]+)(?:-(diamond|(?:rows|idukku)(?:-\d+)+))?$/;
 for (const s of ["s-3-3-d2-100-rows-2-3-2", "s-5-5-c4-1f-diamond", "s-4-4-none-ab-idukku-3-3-3", "s-7-7-c4-1234"]) ok(hash.test(s), `hash ${s}`);
 ok(fs.readFileSync(new URL("../brand-site/js/lib-data.js", import.meta.url), "utf8").includes(hash.source.replace(/\\\//g, "/")), "lib-data.js hash pattern matches this check");
