@@ -22,7 +22,7 @@ const PER = 48;
 let page = Math.max(1, +new URLSearchParams(location.search).get("page") || 1);
 
 // Dots menu choices that are a kind of layout (the rest are first kolams or n × n grids).
-const KINDS = ["rows", "idukku", "diamond", "circle", "hex", "cross", "ring"];
+const KINDS = ["rows", "idukku", "diamond", "circle", "hex", "cross", "star", "ring"];
 const matches = (k) => {
     const kind = k.shape ? k.shape.split("-")[0] : "";
     const ok = (filter.size === "all" || (filter.size === "easy" ? !!k.easy : KINDS.includes(filter.size) ? kind === filter.size : !k.easy && !k.shape && String(k.n) === filter.size)) && (filter.sym === "all" || symKind(k.sym) === filter.sym) && (filter.lv === "all" || String(k.lv) === filter.lv)
@@ -122,7 +122,7 @@ function build(data) {
   groups.push(["Rows of dots", list.filter((k) => isRows(k, "rows")), ""]);
   groups.push(["Staggered rows", list.filter((k) => isRows(k, "idukku")), ""]);
   // Outlines: one group each, in this order.
-  for (const [kind, title] of [["circle", "Circles"], ["hex", "Hexagons"], ["cross", "Crosses"], ["ring", "Rings"]]) groups.push([title, list.filter((k) => isRows(k, kind)), ""]);
+  for (const [kind, title] of [["circle", "Circles"], ["hex", "Hexagons"], ["cross", "Crosses"], ["star", "Stars"], ["ring", "Rings"]]) groups.push([title, list.filter((k) => isRows(k, kind)), ""]);
   for (const n of [...new Set(list.filter((k) => k.shape === "diamond").map((k) => k.n))]) groups.push([rowsOf(n), list.filter((k) => k.shape === "diamond" && k.n === n), n <= 5 ? "all " : "four-fold, all "]);
   for (const n of [...new Set(list.filter((k) => !k.easy && !k.shape).map((k) => k.n))]) groups.push([`${n} × ${n}`, list.filter((k) => !k.easy && !k.shape && k.n === n), n === 3 ? "all " : ""]);
   for (const [title, items, all] of groups) {

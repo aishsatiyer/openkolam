@@ -45,10 +45,19 @@ const SIDES = [
  * Returns { w, h, cells: [[i, j]], rows, tilt } or null if it is not a row pattern.
  */
 export function rowLayout(shape) {
+  // star-S: a six-pointed star on staggered dots, S dots along the side of each point. Its rows
+  // are the tip 1, 2 … S, then 3S+1 down to 2S+1 at the middle and back up, then S … 1.
+  const st = /^star-(\d+)$/.exec(shape || "");
+  if (st) {
+    const S = +st[1];
+    if (!(S >= 2 && S <= 5)) return null;
+    const tip = Array.from({ length: S }, (_, i) => i + 1), wide = Array.from({ length: S + 1 }, (_, i) => 3 * S + 1 - i);
+    shape = "idukku-" + [...tip, ...wide, ...wide.slice(0, -1).reverse(), ...tip.reverse()].join("-");
+  }
   const m = /^(rows|idukku)((?:-\d+)+)$/.exec(shape || "");
   if (!m) return null;
   const rows = m[2].slice(1).split("-").map(Number);
-  if (!rows.length || rows.some((n) => !(n >= 1 && n <= 12))) return null;
+  if (!rows.length || rows.some((n) => !(n >= 1 && n <= 16))) return null;
   const cells = [];
   if (m[1] === "rows") {
     const w = Math.max(...rows);
@@ -82,7 +91,7 @@ export function rowLayout(shape) {
  * Returns { w, h, cells } or null.
  */
 export function shapeLayout(shape) {
-  const m = /^(circle|hex|cross|star|ring-(?:square|diamond|circle))((?:-\d+)+)$/.exec(shape || "");
+  const m = /^(circle|hex|cross|ring-(?:square|diamond|circle))((?:-\d+)+)$/.exec(shape || "");
   if (!m) return null;
   const n = m[2].slice(1).split("-").map(Number), kind = m[1];
   const inside = {
