@@ -2,6 +2,7 @@ import { generate, symKind } from "./kolam-engine.js";
 import { fromMotif, MOTIFS } from "./kolam-motifs.js";
 import { KolamView } from "./kolam-render.js";
 import { loadLibrary, modelFor, pad3 } from "./lib-data.js";
+import { lessonOf } from "./lessons.js";
 import { isRadial } from "./kolam-radial.js";
 import { measure, levelDots, duration } from "./difficulty.js";
 import { KOLAM, MEDIA, MEDIUM, setMedium, mountWordmark, setKolamLinks, getLevel, setLevel, SMALL, thin } from "./theme.js";
@@ -171,7 +172,8 @@ function showLib(k, list) {
   Object.assign(state, { n: k.n, sym: symKind(k.sym), figure: fig ? model.grid : null, dots: fig || state.radial ? null : model.grid });
   view.setModel(model);
   view.play();
-  $("#label").innerHTML = easy ? `Nº ${pad3(k.id)} · <a href="learn.html#k-${k.id}">Learn to draw it</a>` : `Nº ${pad3(k.id)}`;
+  const teach = easy || k.easy || lessonOf(k.id) || k.lv <= 2;
+  $("#label").innerHTML = teach && !state.radial ? `Nº ${pad3(k.id)} · <a href="learn.html#k-${k.id}">Learn to draw it</a>` : `Nº ${pad3(k.id)}`;
   sync();
   if (location.hash) history.replaceState(null, "", location.pathname);
   refreshVariations();

@@ -4,6 +4,18 @@ import { loadLibrary, modelFor, pad3, rowsName, outlineName } from "./lib-data.j
 import { KOLAM, mountWordmark, getLevel } from "./theme.js";
 import { levelDots, duration } from "./difficulty.js";
 import { MOTIFS } from "./kolam-motifs.js";
+import { nextLesson, learned } from "./lessons.js";
+
+// New to kolam: the library points to the first lesson; part way through, to the next one.
+{
+  const l = nextLesson(), el = document.getElementById("start");
+  if (l) {
+    el.innerHTML = learned().size
+      ? `Next lesson: <a href="learn.html#k-${l.id}">${l.n}, ${l.name.toLowerCase()}</a>.`
+      : `New to kolam? <a href="learn.html#k-${l.id}">Start with lesson 1</a>, one dot.`;
+    el.hidden = false;
+  }
+}
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];

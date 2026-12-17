@@ -31,6 +31,7 @@
 <link rel="modulepreload" href="js/difficulty.js">
 <link rel="modulepreload" href="js/kolam-walk.js">
 <link rel="modulepreload" href="js/kolam-motifs.js">
+<link rel="modulepreload" href="js/lessons.js">
 <link rel="stylesheet" href="styles.css">
 <style>
 .wrap{max-width:var(--maxw);margin:0 auto;padding:0 var(--gut)}
@@ -39,6 +40,8 @@ h1{font-weight:500;font-size:var(--t-h1);line-height:1.04;margin:var(--top) 0 12
 .top{display:flex;align-items:baseline;gap:6px 20px;flex-wrap:wrap;margin:var(--top) 0 18px}
 .top h1{margin:0 auto 0 0}
 #shown{color:var(--soft);font-size:15px}
+#start{margin:-6px 0 22px;color:var(--soft);font-size:15px}
+#start a{color:var(--flour)}
 /* Filters: three dropdowns in a row; each button names its choice. */
 .filters{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 8px}
 .dd{position:relative}
@@ -105,6 +108,7 @@ footer{padding:48px 0 36px;color:var(--soft)}
 
 <main class="wrap">
   <div class="top"><h1>Library</h1><span id="shown" aria-live="polite"></span><button class="pill" id="decor" aria-pressed="false">Decorate</button></div>
+  <p id="start" hidden></p>
 
   <div class="filters" role="group" aria-label="Filter the library">
     <div class="dd"><button class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="f-size"><span class="k">Dot layout</span><span class="v"></span><svg class="chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="group menu" id="f-size" hidden><button class="pill on" data-v="all">All</button><button class="pill" data-v="easy">First</button><button class="pill" data-v="rows">Rows</button><button class="pill" data-v="idukku">Staggered</button><button class="pill" data-v="diamond">Diamond</button><button class="pill" data-v="circle">Circle</button><button class="pill" data-v="hex">Hexagon</button><button class="pill" data-v="cross">Cross</button><button class="pill" data-v="star">Star</button><button class="pill" data-v="ring">Ring</button><button class="pill" data-v="figure">Figure</button><button class="pill" data-v="hridaya">Hridaya</button><button class="pill" data-v="lines">Woven lines</button><button class="pill" data-v="border">Border</button><button class="pill" data-v="3">3</button><button class="pill" data-v="4">4</button><button class="pill" data-v="5">5</button><button class="pill" data-v="6">6</button><button class="pill" data-v="7">7</button><button class="pill" data-v="8">8</button><button class="pill" data-v="9">9</button></span></div>

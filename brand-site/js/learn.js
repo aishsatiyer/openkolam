@@ -178,6 +178,7 @@ function build(src) {
     b.textContent = label;
     b.addEventListener("click", fn);
     $("#go").replaceChildren(b);
+    $("#go").hidden = false;
   };
 
   const STEPS = {
@@ -326,6 +327,8 @@ function build(src) {
         </div>
 `;
       goNext("Draw it", () => open("yourself"));
+      // Draw it comes once most of the line is traced (the Draw tab above still goes there any time).
+      $("#go").hidden = true;
       show(guideG, true); show(marksG, false); show(routeG, true); hot([]); ring.setAttribute("opacity", 0); head.setAttribute("opacity", 1);
       const paint = () => {
         const st = S[ti], l = loops[st.li];
@@ -339,12 +342,13 @@ function build(src) {
         const done = S.slice(0, ti).reduce((a, x) => a + x.e - x.s, 0) + (u - st.s);
         const finished = ti === S.length - 1 && u >= st.e - 0.05;
         $("#t-pct").textContent = finished ? "Traced." : `${Math.round((100 * done) / all)}%`;
+        if (finished || done >= 0.8 * all) $("#go").hidden = false;
         if (finished) { $("#t-next").textContent = ""; return; }
         if (fresh) { $("#t-next").textContent = "Lift your hand. Start at the ring."; return; }
         let j = 0;
         while (j < st.steps.length - 1 && l.atU(st.a + j + 1) <= u) j++;
         const mv = moves(st.steps, j, Math.min(st.steps.length, j + 4))[0];
-        $("#t-next").textContent = lost > 6 ? "Back to the gold dot." : mv ? (mv.kind === "x" ? "Straight" : `Turn ${mv.dir}`) : "";
+        $("#t-next").textContent = lost > 6 ? "Back to the gold dot." : mv ? (mv.kind === "x" ? "Next, straight on between the dots." : mv.border ? `Next, turn ${mv.dir} round the dot at the edge.` : `Next, turn ${mv.dir} round the dot.`) : "";
       };
       const toLocal = (e) => new DOMPoint(e.clientX, e.clientY).matrixTransform(root.getScreenCTM().inverse());
       const follow = (e) => {
