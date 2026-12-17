@@ -45,14 +45,15 @@ const SIDES = [
  * Returns { w, h, cells: [[i, j]], rows, tilt } or null if it is not a row pattern.
  */
 export function rowLayout(shape) {
-  // star-S: a six-pointed star on staggered dots, S dots along the side of each point. Its rows
-  // are the tip 1, 2 … S, then 3S+1 down to 2S+1 at the middle and back up, then S … 1.
+  // star-S: a six-pointed star in straight rows: two triangles 3S rows tall, one point up and
+  // one down, laid over each other a third of the way in. A triangle widens by two dots every two
+  // rows, so its sides rise at about 63°, close to the 60° of a true star, on the square grid.
   const st = /^star-(\d+)$/.exec(shape || "");
   if (st) {
     const S = +st[1];
     if (!(S >= 2 && S <= 5)) return null;
-    const tip = Array.from({ length: S }, (_, i) => i + 1), wide = Array.from({ length: S + 1 }, (_, i) => 3 * S + 1 - i);
-    shape = "idukku-" + [...tip, ...wide, ...wide.slice(0, -1).reverse(), ...tip.reverse()].join("-");
+    const up = (j) => 2 * Math.ceil(j / 2) + 1;
+    shape = "rows-" + Array.from({ length: 4 * S }, (_, j) => Math.max(j < 3 * S ? up(j) : 0, j >= S ? up(4 * S - 1 - j) : 0)).join("-");
   }
   const m = /^(rows|idukku)((?:-\d+)+)$/.exec(shape || "");
   if (!m) return null;

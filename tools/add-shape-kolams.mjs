@@ -1,5 +1,5 @@
 // Adds sikku kolams on dots cut to an outline: circles, hexagons, crosses and rings (see
-// shapeLayout in kolam-engine.js), and six-pointed stars on staggered dots (star-S, see rowLayout). Each outline gets one kolam for every symmetry it allows,
+// shapeLayout in kolam-engine.js), and six-pointed stars in straight rows (star-S, see rowLayout). Each outline gets one kolam for every symmetry it allows,
 // with as few loops as that symmetry can manage: one line on solid outlines. On a ring the line
 // cannot go round the hole and back as one line while it keeps a symmetry, so symmetric rings
 // are two loops, and an island in the hole is always a loop of its own.
@@ -13,7 +13,7 @@ export const SHAPES = [
   "circle-7", "circle-9", "circle-11", "circle-13",
   "hex-3", "hex-4", "hex-5",
   "cross-3-9", "cross-3-11", "cross-5-11", "cross-5-13",
-  "star-2", "star-3", "star-4",
+  "star-3", "star-4", "star-5",
   "ring-square-9-3", "ring-square-11-5", "ring-square-13-7-3",
   "ring-diamond-11-5", "ring-diamond-13-7-3", "ring-diamond-15-9-3",
   "ring-circle-11-5", "ring-circle-13-7-3",
