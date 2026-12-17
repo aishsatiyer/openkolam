@@ -719,6 +719,10 @@ addEventListener("resize", () => { if (!shown[2].draw) return; clearTimeout(redr
 export const FLOUR = THEME.ink, BROWN = THEME.accent, OXIDE = THEME.bg, HI = THEME.hi;
 export const LOOPS = [THEME.ink, ...(THEME.light ? LIGHT_LOOPS : DARK_LOOPS)];
 
+// On a phone the kolam is small, so a line in proportion to the dots looks heavy: draw it thinner.
+export const SMALL = typeof matchMedia === "function" ? matchMedia("(max-width: 600px)") : { matches: false, addEventListener() {} };
+export const thin = () => (SMALL.matches ? 0.62 : 1);
+
 /** Kolam drawing options for the chosen floor. */
 export const kolamFor = (t) => ({
   line: t.ink,

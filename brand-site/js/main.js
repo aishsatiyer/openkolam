@@ -3,7 +3,7 @@ import { fromMotif, MOTIFS } from "./kolam-motifs.js";
 import { KolamView } from "./kolam-render.js";
 import { loadLibrary, modelFor, pad3 } from "./lib-data.js";
 import { measure, levelDots, duration } from "./difficulty.js";
-import { KOLAM, MEDIA, MEDIUM, setMedium, mountWordmark, setKolamLinks, getLevel, setLevel } from "./theme.js";
+import { KOLAM, MEDIA, MEDIUM, setMedium, mountWordmark, setKolamLinks, getLevel, setLevel, SMALL, thin } from "./theme.js";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -17,8 +17,8 @@ const view = new KolamView($("#kolam"), {
   ...KOLAM,
   ornament: false,
   interactive: true,
-  stroke: 0.2,
-  dotR: 0.19,
+  stroke: 0.2 * thin(),
+  dotR: 0.19 * (0.4 + 0.6 * thin()),
   pad: 2.2,
   label: "Kolam. Tap between two dots to change the line there.",
   onChange: (v) => {
@@ -31,6 +31,13 @@ const view = new KolamView($("#kolam"), {
     const m = v.count === 1 ? measure(v.model.grid, v.model.state) : null;
     $("#level").innerHTML = m ? `${levelDots(m.lv)}<span class="time">${duration(m.sec)}</span>` : "";
   },
+});
+
+// Turning a tablet or resizing a window past phone width redraws at the right weight.
+SMALL.addEventListener("change", () => {
+  view.opts.stroke = 0.2 * thin();
+  view.opts.dotR = 0.19 * (0.4 + 0.6 * thin());
+  if (view.model) view.draw();
 });
 
 function sync() {

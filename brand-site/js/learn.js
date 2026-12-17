@@ -3,7 +3,9 @@ import { createGrid, computeOrbits, pathD, symKind } from "./kolam-engine.js";
 import { KolamView } from "./kolam-render.js";
 import { kolamFromHash, outlineName } from "./lib-data.js";
 import { walk, moves, strokes, pieces } from "./kolam-walk.js";
-import { KOLAM, FLOUR, HI, mountWordmark, setKolamLinks } from "./theme.js";
+import { KOLAM, FLOUR, HI, mountWordmark, setKolamLinks, thin } from "./theme.js";
+// Line weight: thinner on a phone, where the board is small.
+const T = thin();
 import { loadLibrary, modelFor } from "./lib-data.js";
 import { icon } from "./icons.js";
 import { LESSONS, learned, markLearned, lessonOf, nextLesson } from "./lessons.js";
@@ -41,7 +43,7 @@ function build(src) {
   $("#to-studio").href = src.studio;
 
   // ---- The board -------------------------------------------------------------------
-  const view = new KolamView($("#board"), { ...KOLAM, ornament: false, texture: false, showLines: false, dotR: 0.17, pad: 0.6 + Math.max(0, 3 - Math.max(w, h)) * 1.1, label: `${src.title}, drawn step by step` });
+  const view = new KolamView($("#board"), { ...KOLAM, ornament: false, texture: false, showLines: false, dotR: 0.17 * (0.4 + 0.6 * T), pad: 0.6 + Math.max(0, 3 - Math.max(w, h)) * 1.1, label: `${src.title}, drawn step by step` });
   view.setModel({ grid, state, ...computeOrbits(grid, "none") });
   const root = view.root;
   const layer = (attrs = {}) => svgEl("g", attrs, root);
@@ -52,10 +54,10 @@ function build(src) {
 
   for (const l of loops) {
     const d = pathD(l.P, "arc");
-    const line = { fill: "none", "stroke-width": 0.2, "stroke-linecap": "round", "stroke-linejoin": "round" };
+    const line = { fill: "none", "stroke-width": 0.2 * T, "stroke-linecap": "round", "stroke-linejoin": "round" };
     svgEl("path", { d, ...line, stroke: FLOUR }, guideG);
     l.done = svgEl("path", { d, ...line, stroke: FLOUR }, doneG);
-    l.cur = svgEl("path", { d, ...line, stroke: HI, "stroke-width": 0.24 }, curG);
+    l.cur = svgEl("path", { d, ...line, stroke: HI, "stroke-width": 0.24 * T }, curG);
     l.total = l.done.getTotalLength();
     l.scale = l.total / l.cum[l.k];
     l.at = (p) => { const j = Math.min(Math.floor(p), l.k - 1), f = p - j; return (l.cum[j] + (l.cum[j + 1] - l.cum[j]) * f) * l.scale; };
@@ -65,7 +67,7 @@ function build(src) {
   for (const e of grid.internal) {
     if (!state[e.index]) continue;
     const [dx, dy] = e.dir === "v" ? [0, 0.62] : [0.62, 0];
-    svgEl("line", { x1: e.x - dx, y1: e.y - dy, x2: e.x + dx, y2: e.y + dy, stroke: HI, "stroke-width": 0.14, "stroke-linecap": "round" }, marksG);
+    svgEl("line", { x1: e.x - dx, y1: e.y - dy, x2: e.x + dx, y2: e.y + dy, stroke: HI, "stroke-width": 0.14 * T, "stroke-linecap": "round" }, marksG);
   }
   const show = (g, on) => g.setAttribute("display", on ? "inline" : "none");
   const hide = (p) => p.setAttribute("visibility", "hidden");
@@ -132,7 +134,7 @@ function build(src) {
       const l = loops[st.li];
       st.s = l.atU(st.a); st.e = l.atU(st.b);
       st.steps = Array.from({ length: st.b - st.a }, (_, i) => l.steps[(st.a + i) % l.k]);
-      st.el = svgEl("path", { d: l.done.getAttribute("d"), fill: "none", stroke: FLOUR, "stroke-width": 0.2, "stroke-linecap": "round", "stroke-linejoin": "round", visibility: "hidden" }, routeG);
+      st.el = svgEl("path", { d: l.done.getAttribute("d"), fill: "none", stroke: FLOUR, "stroke-width": 0.2 * T, "stroke-linecap": "round", "stroke-linejoin": "round", visibility: "hidden" }, routeG);
     }
   }
   useRoute();
@@ -474,7 +476,7 @@ function build(src) {
       const down = (e) => {
         pen = e.pointerId; svg.setPointerCapture?.(e.pointerId);
         checkG.replaceChildren(); $("#y-score").textContent = ""; $("#y-say").textContent = "";
-        cur = { pts: [toLocal(e)], el: svgEl("path", { fill: "none", stroke: FLOUR, "stroke-width": 0.2, "stroke-linecap": "round", "stroke-linejoin": "round" }, inkG) };
+        cur = { pts: [toLocal(e)], el: svgEl("path", { fill: "none", stroke: FLOUR, "stroke-width": 0.2 * T, "stroke-linecap": "round", "stroke-linejoin": "round" }, inkG) };
         strokesDrawn.push(cur);
       };
       const move = (e) => {
@@ -516,7 +518,7 @@ function build(src) {
         let got = 0;
         for (const l of loops) {
           let run = [];
-          const flush = () => { if (run.length > 1) svgEl("path", { d: pathOf(run), fill: "none", stroke: HI, "stroke-width": 0.24, "stroke-linecap": "round", opacity: 0.9 }, checkG); run = []; };
+          const flush = () => { if (run.length > 1) svgEl("path", { d: pathOf(run), fill: "none", stroke: HI, "stroke-width": 0.24 * T, "stroke-linecap": "round", opacity: 0.9 }, checkG); run = []; };
           for (const [, x, y] of l.samples) {
             if (near(x, y, mine, 0.38)) { got++; flush(); } else run.push({ x, y });
           }
