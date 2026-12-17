@@ -14,7 +14,9 @@ mountWordmark();
 
 // figure: the outline grid while a figure kolam (a fish, a lamp) is showing. A figure has one
 // size, so the dot buttons hide, and a symmetry button fills the same outline again.
-const state = { n: 7, sym: "c4", seed: randomSeed(), figure: null, radial: false, lib: null };
+// dots: the dots of a library kolam on screen, kept when its symmetry changes, so Turning on a
+// two-dot kolam gives another two-dot kolam, not a new 7 by 7. A size button lets them go.
+const state = { n: 7, sym: "c4", seed: randomSeed(), figure: null, dots: null, radial: false, lib: null };
 const status = $("#status");
 const view = new KolamView($("#kolam"), {
   ...KOLAM,
@@ -64,10 +66,10 @@ const allowed = (grid) => {
 const show = (el, on) => { el.style.display = on ? "" : "none"; };
 function sync() {
   // A hridaya kamalam has no gaps: no size, no symmetry, no variations, nothing for Learn or Maths.
-  const rad = !!state.radial, fig = state.figure, ok = fig && allowed(fig);
+  const rad = !!state.radial, fig = state.figure, kept = fig || state.dots, ok = kept && allowed(kept);
   show($("#size"), !fig && !rad); show($("#size").nextElementSibling, !fig && !rad);
-  for (const b of $$("#sym button")) show(b, !fig || ok.has(b.dataset.s));
-  show($("#sym"), !rad && (!fig || ok.size > 0)); show($("#sym").nextElementSibling, !rad && (!fig || ok.size > 0));
+  for (const b of $$("#sym button")) show(b, !kept || ok.has(b.dataset.s));
+  show($("#sym"), !rad && (!kept || ok.size > 0)); show($("#sym").nextElementSibling, !rad && (!kept || ok.size > 0));
   for (const a of $$("#vars-btn, [data-nav=learn], [data-nav=maths]")) show(a, !rad);
   if (rad && !varsBox.hidden) toggleVariations(false);
   for (const b of $$("#size button")) b.classList.toggle("on", +b.dataset.n === state.n);
@@ -75,8 +77,9 @@ function sync() {
 }
 function draw(seed = randomSeed()) {
   state.seed = seed;
-  const m = state.figure ? generate({ grid: state.figure, seed, symmetry: state.sym, attempts: 30 }) : generate({ w: state.n, seed, symmetry: state.sym });
-  if (state.figure) state.sym = symKind(m.symmetry);
+  const grid = state.figure || state.dots;
+  const m = grid ? generate({ grid, seed, symmetry: state.sym, attempts: 30 }) : generate({ w: state.n, seed, symmetry: state.sym });
+  if (grid) state.sym = symKind(m.symmetry);
   view.setModel(m);
   view.play();
   $("#label").textContent = "";
@@ -164,7 +167,8 @@ function showLib(k, list) {
   const model = modelFor(k);
   state.lib = { k, bits: Array.from(model.state).join("") };
   state.radial = isRadial(k.shape);
-  Object.assign(state, { n: k.n, sym: symKind(k.sym), figure: /^figure-/.test(k.shape || "") ? model.grid : null });
+  const fig = /^figure-/.test(k.shape || "");
+  Object.assign(state, { n: k.n, sym: symKind(k.sym), figure: fig ? model.grid : null, dots: fig || state.radial ? null : model.grid });
   view.setModel(model);
   view.play();
   $("#label").innerHTML = easy ? `Nº ${pad3(k.id)} · <a href="learn.html#k-${k.id}">Learn to draw it</a>` : `Nº ${pad3(k.id)}`;
@@ -173,7 +177,7 @@ function showLib(k, list) {
   refreshVariations();
 }
 function newKolam() {
-  state.figure = null; state.radial = false; state.lib = null;
+  state.figure = null; state.dots = null; state.radial = false; state.lib = null;
   if (!easy) return draw();
   const next = easy.filter((k) => k.id !== view.model?.libId);
   const k = next[Math.floor(Math.random() * next.length)];
@@ -227,7 +231,7 @@ view.opts.medium = MEDIUM.id;
 syncStyle();
 $("#size").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-n]");
-  if (b) { easy = null; state.n = +b.dataset.n; draw(state.seed); }
+  if (b) { easy = null; state.dots = null; state.figure = null; state.n = +b.dataset.n; draw(state.seed); }
 });
 $("#sym").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-s]");
