@@ -23,7 +23,7 @@ const SYM = { c4: "Turning", d2: "Mirror", c2: "Half-turn", none: "Free" };
 
 mountWordmark();
 
-const filter = { size: "all", pat: "all", sym: "all", lv: "all", time: "all", order: "lib" };
+const filter = { size: "all", pat: "all", sym: "all", lv: "all", time: "all" };
 // The pattern a kolam was drawn from (see kolam-motifs.js), by family: "bands-round" is bands.
 const family = (k) => (k.p ? k.p.split("-")[0] : "");
 // Drawing time, in seconds, for each choice of the Time filter.
@@ -53,13 +53,7 @@ let card = null, drawn = null;
 /** Show the kolams that pass the filters, one page of them, and the page numbers. Only the
  *  page on show is built: a few dozen cards, not the whole library. */
 function apply() {
-  let hits = ordered.filter((o) => matches(o.k));
-  // Easiest or hardest first: one list across the groups, by level, then drawing time.
-  if (filter.order !== "lib") {
-    const dir = filter.order === "easy" ? 1 : -1;
-    const g = { title: filter.order === "easy" ? "Easiest first" : "Hardest first", all: "", items: hits };
-    hits = hits.map((o) => ({ k: o.k, group: g })).sort((a, b) => dir * (a.k.lv - b.k.lv || a.k.t - b.k.t) || a.k.id - b.k.id);
-  }
+  const hits = ordered.filter((o) => matches(o.k));
   const pages = Math.max(1, Math.ceil(hits.length / PER));
   page = Math.min(Math.max(1, page), pages);
   const from = (page - 1) * PER, on = hits.slice(from, from + PER);
@@ -106,10 +100,9 @@ $("#pages").addEventListener("click", (e) => {
   apply();
   scrollTo({ top: $(".top").getBoundingClientRect().top + scrollY - 90 });
 });
-for (const b of $$("#f-lv [data-v]")) if (b.dataset.v !== "all") b.innerHTML = levelDots(+b.dataset.v);
 const closeMenus = (except) => { for (const m of $$(".menu")) if (m !== except) { m.hidden = true; m.previousElementSibling.setAttribute("aria-expanded", "false"); } };
 const showChoice = (menu) => { const on = $(":scope > .pill.on", menu); menu.previousElementSibling.querySelector(".v").innerHTML = on.innerHTML; };
-for (const [id, key] of [["#f-size", "size"], ["#f-pat", "pat"], ["#f-lv", "lv"], ["#f-time", "time"], ["#f-sym", "sym"], ["#f-ord", "order"]]) {
+for (const [id, key] of [["#f-size", "size"], ["#f-pat", "pat"], ["#f-time", "time"], ["#f-sym", "sym"]]) {
   const menu = $(id), btn = menu.previousElementSibling;
   showChoice(menu);
   btn.addEventListener("click", () => { const open = menu.hidden; closeMenus(); menu.hidden = !open; btn.setAttribute("aria-expanded", String(open)); });
@@ -124,6 +117,24 @@ for (const [id, key] of [["#f-size", "size"], ["#f-pat", "pat"], ["#f-lv", "lv"]
   });
 }
 document.addEventListener("click", (e) => { if (!e.target.closest(".dd")) closeMenus(); });
+
+// Difficulty: drag the dot from easiest to hardest. Untouched (a hollow dot) it means any level.
+{
+  const box = $("#lvl"), range = $("#f-lvl"), clear = $("#lvl-clear");
+  const WORDS = ["", "Level 1, easiest", "Level 2", "Level 3", "Level 4", "Level 5, hardest"];
+  const set = (v) => {
+    filter.lv = v ? String(v) : "all";
+    box.classList.toggle("unset", !v);
+    clear.hidden = !v;
+    range.setAttribute("aria-valuetext", v ? WORDS[v] : "Any level");
+    page = 1;
+    apply();
+  };
+  range.addEventListener("input", () => set(+range.value));
+  // A tap on the hollow dot where it already sits still chooses that level.
+  range.addEventListener("pointerup", () => { if (box.classList.contains("unset")) set(+range.value); });
+  clear.addEventListener("click", () => { range.value = 3; set(0); });
+}
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenus(); });
 
 // Plain by default; Decorate dresses every kolam, each in its own way.
