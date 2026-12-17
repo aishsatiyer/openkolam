@@ -69,6 +69,48 @@ export function rowLayout(shape) {
   return { w: Math.max(...cells.map((c) => c[0])) + 1, h: Math.max(...cells.map((c) => c[1])) + 1, cells, rows, tilt: true };
 }
 
+/**
+ * Dots cut to an outline on the square grid, written name-size:
+ *   circle-N        a round disc N dots across
+ *   hex-N           a hexagon with sides of N dots: flat top and bottom, the other sides at 45°
+ *   cross-A-N       a plus N dots across, its arms A dots wide
+ *   star-N          an eight-pointed star N dots across: a square and a diamond laid over each other
+ *   ring-O-N-H      outline O (square, diamond or circle) N across with a hole H across cut out
+ *   ring-O-N-H-I    the same with an island I across left in the middle of the hole
+ * N, H and I share a parity so everything stays centred. A missing dot is a border to the line,
+ * so the line turns back at the edge of a hole as it does at the outside.
+ * Returns { w, h, cells } or null.
+ */
+export function shapeLayout(shape) {
+  const m = /^(circle|hex|cross|star|ring-(?:square|diamond|circle))((?:-\d+)+)$/.exec(shape || "");
+  if (!m) return null;
+  const n = m[2].slice(1).split("-").map(Number), kind = m[1];
+  const inside = {
+    square: (dx, dy, c) => Math.max(Math.abs(dx), Math.abs(dy)) <= c,
+    diamond: (dx, dy, c) => Math.abs(dx) + Math.abs(dy) <= c,
+    circle: (dx, dy, c) => dx * dx + dy * dy <= (c + 0.5) * (c + 0.5) - 0.25,
+  };
+  let w, h, test;
+  if (kind === "circle" && n.length === 1) { w = h = n[0]; test = (dx, dy) => inside.circle(dx, dy, (w - 1) / 2); }
+  else if (kind === "hex" && n.length === 1) {
+    const N = n[0]; w = 3 * N - 2; h = 2 * N - 1;
+    test = (dx, dy) => Math.abs(dx) <= (w - 1) / 2 - Math.abs(dy);
+  } else if (kind === "cross" && n.length === 2 && n[0] % 2 === n[1] % 2 && n[0] < n[1]) {
+    w = h = n[1]; const a = (n[0] - 1) / 2, c = (w - 1) / 2;
+    test = (dx, dy) => (Math.abs(dx) <= a || Math.abs(dy) <= a) && inside.square(dx, dy, c);
+  } else if (kind === "star" && n.length === 1) {
+    w = h = n[0]; const c = (w - 1) / 2, s = Math.floor(c * 0.6);
+    test = (dx, dy) => inside.square(dx, dy, s) || inside.diamond(dx, dy, c);
+  } else if (kind.startsWith("ring") && (n.length === 2 || n.length === 3) && n.every((v) => v % 2 === n[0] % 2) && n[0] > n[1] + 2 && (n.length < 3 || n[1] > n[2] + 2)) {
+    const f = inside[kind.slice(5)]; w = h = n[0];
+    const [c, ch, ci] = n.map((v) => (v - 1) / 2);
+    test = (dx, dy) => f(dx, dy, c) && (!f(dx, dy, ch) || (n.length === 3 && f(dx, dy, ci)));
+  } else return null;
+  if (!(w >= 3 && w <= 21 && h <= 21)) return null;
+  const cells = [];
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (test(i - (w - 1) / 2, j - (h - 1) / 2)) cells.push([i, j]);
+  return { w, h, cells };
+}
 
 /**
  * A w × h grid of dots. With { shape: "diamond" } (w = h, odd) only the dots within
@@ -77,7 +119,7 @@ export function rowLayout(shape) {
  * border: the line turns back there.
  */
 export function createGrid(w, h = w, { shape } = {}) {
-  const L = rowLayout(shape);
+  const L = rowLayout(shape) || shapeLayout(shape);
   if (L) { w = L.w; h = L.h; }
   const W = 2 * w, H = 2 * h, c = (w - 1) / 2;
   const present = new Uint8Array(w * h);
@@ -133,7 +175,7 @@ export function createGrid(w, h = w, { shape } = {}) {
   const dots = [];
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (has(i, j)) dots.push([2 * i + 1, 2 * j + 1]);
 
-  return { w, h, W, H, shape, present, segCount, portCount, px, py, edges, internal, keyIndex, dots, rows: L ? L.rows : null, tilt: !!(L && L.tilt) };
+  return { w, h, W, H, shape, present, segCount, portCount, px, py, edges, internal, keyIndex, dots, rows: L?.rows || null, tilt: !!L?.tilt, free: !!L };
 }
 
 export function emptyState(grid) {
@@ -197,8 +239,8 @@ export function keepsGrid(grid, op) {
 
 function symOps(grid, sym) {
   const { W, H } = grid;
-  if (grid.rows) {
-    // A row layout keeps only some of the square's moves; take the largest group of the
+  if (grid.free) {
+    // A row layout or an outline keeps only some of the square's moves; take the largest group of the
     // kind asked for that it allows (a mirror may be an axis or a diagonal).
     const o = OPS(W, H), sq = W === H;
     const choices = {
@@ -232,7 +274,7 @@ function symOps(grid, sym) {
 }
 
 export function normalizeSymmetry(grid, sym) {
-  if (grid.rows) {
+  if (grid.free) {
     const n = symOps(grid, sym).length;
     return n === 1 ? "none" : sym === "c4" && n === 2 ? "c2" : sym;
   }

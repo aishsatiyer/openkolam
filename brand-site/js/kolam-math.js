@@ -16,7 +16,7 @@ export function gridOps(grid) {
     ["s_a", "reflect in the anti-diagonal", (x, y) => [W - y, W - x]],
   ];
   const ops = grid.w === grid.h ? all : [all[0], all[2], all[4], all[5]];
-  return grid.rows ? ops.filter(([, , op]) => keepsGrid(grid, op)) : ops;
+  return grid.free ? ops.filter(([, , op]) => keepsGrid(grid, op)) : ops;
 }
 
 export function transform(grid, state, op) {

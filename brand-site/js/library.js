@@ -1,6 +1,6 @@
 import { KolamView } from "./kolam-render.js";
 import { symKind } from "./kolam-engine.js";
-import { loadLibrary, modelFor, pad3, rowsName } from "./lib-data.js";
+import { loadLibrary, modelFor, pad3, rowsName, outlineName } from "./lib-data.js";
 import { KOLAM, mountWordmark, getLevel } from "./theme.js";
 import { levelDots, duration } from "./difficulty.js";
 
@@ -18,9 +18,11 @@ let list = [];
 const PER = 48;
 let page = Math.max(1, +new URLSearchParams(location.search).get("page") || 1);
 
+// Dots menu choices that are a kind of layout (the rest are first kolams or n × n grids).
+const KINDS = ["rows", "idukku", "diamond", "circle", "hex", "cross", "star", "ring"];
 const matches = (k) => {
     const kind = k.shape ? k.shape.split("-")[0] : "";
-    const ok = (filter.size === "all" || (filter.size === "easy" ? !!k.easy : filter.size === "diamond" || filter.size === "rows" || filter.size === "idukku" ? kind === filter.size : !k.easy && !k.shape && String(k.n) === filter.size)) && (filter.sym === "all" || symKind(k.sym) === filter.sym) && (filter.lv === "all" || String(k.lv) === filter.lv)
+    const ok = (filter.size === "all" || (filter.size === "easy" ? !!k.easy : KINDS.includes(filter.size) ? kind === filter.size : !k.easy && !k.shape && String(k.n) === filter.size)) && (filter.sym === "all" || symKind(k.sym) === filter.sym) && (filter.lv === "all" || String(k.lv) === filter.lv)
     && (filter.time === "all" || (k.t >= TIMES[filter.time][0] && k.t < TIMES[filter.time][1]));
   return ok;
 };
@@ -115,6 +117,8 @@ function build(data) {
   const isRows = (k, kind) => (k.shape || "").startsWith(kind + "-");
   groups.push(["Rows of dots", list.filter((k) => isRows(k, "rows")), ""]);
   groups.push(["Staggered rows", list.filter((k) => isRows(k, "idukku")), ""]);
+  // Outlines: one group each, in this order.
+  for (const [kind, title] of [["circle", "Circles"], ["hex", "Hexagons"], ["cross", "Crosses"], ["star", "Stars"], ["ring", "Rings"]]) groups.push([title, list.filter((k) => isRows(k, kind)), ""]);
   for (const n of [...new Set(list.filter((k) => k.shape === "diamond").map((k) => k.n))]) groups.push([rowsOf(n), list.filter((k) => k.shape === "diamond" && k.n === n), n <= 5 ? "all " : "four-fold, all "]);
   for (const n of [...new Set(list.filter((k) => !k.easy && !k.shape).map((k) => k.n))]) groups.push([`${n} × ${n}`, list.filter((k) => !k.easy && !k.shape && k.n === n), n === 3 ? "all " : ""]);
   for (const [title, items, all] of groups) {
@@ -125,7 +129,7 @@ function build(data) {
       const a = document.createElement("a");
       a.href = `index.html#k-${k.id}`;
       a.dataset.i = list.indexOf(k);
-      a.setAttribute("aria-label", `Nº ${k.id}, ${rowsName(k.shape) ? "dots in rows of " + rowsName(k.shape) : k.shape ? "diamond of " + k.n + " rows" : `${k.w ?? k.n} by ${k.h ?? k.n} dots`}, level ${k.lv} of 5, about ${duration(k.t).replace(" s", " seconds").replace(" min", " minutes")} to draw, ${SYM[symKind(k.sym)]}. Open in the studio.`);
+      a.setAttribute("aria-label", `Nº ${k.id}, ${rowsName(k.shape) ? "dots in rows of " + rowsName(k.shape) : outlineName(k.shape) ? "dots in a " + outlineName(k.shape) + (k.loops ? ", " + k.loops + " loops" : "") : k.shape ? "diamond of " + k.n + " rows" : `${k.w ?? k.n} by ${k.h ?? k.n} dots`}, level ${k.lv} of 5, about ${duration(k.t).replace(" s", " seconds").replace(" min", " minutes")} to draw, ${SYM[symKind(k.sym)]}. Open in the studio.`);
       a.innerHTML = `<div class="art"></div><div class="cap"><b>Nº ${pad3(k.id)}</b><span class="meta">${levelDots(k.lv)}<span>${rowsName(k.shape) ? rowsName(k.shape).split(" ")[0] + " · " : ""}${duration(k.t)}</span></span></div>`;
       a.addEventListener("mouseenter", () => a._view?.play(Math.min(3.2, 0.9 + k.n * 0.25)));
       grid.append(a);

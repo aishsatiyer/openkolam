@@ -1,6 +1,6 @@
 import { createGrid, computeOrbits, emptyState, trace, pathD, gcd } from "./kolam-engine.js";
 import { KolamView } from "./kolam-render.js";
-import { kolamFromHash } from "./lib-data.js";
+import { kolamFromHash, outlineName } from "./lib-data.js";
 import { analyse, gridOps, transform } from "./kolam-math.js";
 import { KOLAM, FLOUR, HI, LOOPS, mountWordmark, setKolamLinks } from "./theme.js";
 
@@ -36,7 +36,7 @@ function build(src) {
   const model = { grid, state, ...computeOrbits(grid, src.sym) };
   const { w, h } = a;
   const rowsTxt = grid.rows ? grid.rows.join("·") : grid.shape ? [...new Set(grid.dots.map((d) => d[1]))].map((y) => grid.dots.filter((d) => d[1] === y).length).join("·") : "";
-  const lay = grid.shape ? `${grid.tilt ? "staggered " : ""}rows of ${rowsTxt}` : `a ${w} × ${h} grid`;
+  const lay = outlineName(grid.shape) ? `a ${outlineName(grid.shape)} of dots in rows of ${rowsTxt}` : grid.shape ? `${grid.tilt ? "staggered " : ""}rows of ${rowsTxt}` : `a ${w} × ${h} grid`;
   const N = grid.shape ? "n" : "wh";
   const lcm = (w * h) / a.g;
   const maxStep = Math.max(...a.walk.map((x) => x.size));
@@ -48,7 +48,7 @@ function build(src) {
   const hero = new KolamView($("#hero"), { ...KOLAM, ornament: false, stroke: 0.16, dotR: 0.17, pad: 0.5, label: "The kolam this page is about" });
   hero.setModel(model);
   hero.play();
-  $("#kicker").textContent = `${src.title} · ${grid.shape ? rowsTxt + (grid.tilt ? " staggered" : "") : `${w} × ${h}`} pulli`;
+  $("#kicker").textContent = `${src.title} · ${outlineName(grid.shape) ? `${outlineName(grid.shape)} of ${grid.dots.length}` : grid.shape ? rowsTxt + (grid.tilt ? " staggered" : "") : `${w} × ${h}`} pulli`;
   $("#headline").textContent = a.L === 1 ? `One line, ${a.segs} steps long.` : `${a.L} loops round ${a.dots} dots.`;
   $("#lede").textContent = a.L === 1
     ? `This kolam sets ${a.dots} pulli in ${lay} and draws a single closed line around all of them. On its way home the line crosses itself ${a.c} times and is turned back by ${a.m} mirrors. Below, the engine shows why it is one line, and proves what else is true of it.`

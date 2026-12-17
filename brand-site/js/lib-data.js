@@ -5,6 +5,14 @@ export const pad3 = (n) => String(n).padStart(3, "0");
 /** "2-3-2" for a kolam on rows of dots, with "staggered" when each row sits in the gaps of the next. */
 export const rowsName = (shape) => { const m = /^(rows|idukku)-(.+)$/.exec(shape || ""); return m ? m[2] + (m[1] === "idukku" ? " staggered" : "") : ""; };
 
+/** The outline of a kolam cut to a shape, in words: "circle", "diamond ring with an island" … */
+export const outlineName = (shape) => {
+  const m = /^(circle|hex|cross|star|ring-(square|diamond|circle))-((?:\d+-?)+)$/.exec(shape || "");
+  if (!m) return "";
+  if (m[2]) return `${m[2]} ring${m[3].split("-").length === 3 ? " with an island" : ""}`;
+  return { circle: "circle", hex: "hexagon", cross: "cross", star: "star" }[m[1]];
+};
+
 let cache = null;
 export function loadLibrary() {
   cache ??= fetch("data/library.json").then((r) => {
@@ -37,7 +45,7 @@ export async function kolamFromHash(hash = location.hash) {
     const k = (await loadLibrary()).find((x) => x.id === +m[1]);
     if (k) return { shape: k.shape, w: k.w ?? k.n, h: k.h ?? k.n, sym: k.sym, hex: k.g, title: `Kolam Nº ${pad3(k.id)}`, hash: `#k-${k.id}`, studio: `index.html#k-${k.id}` };
   }
-  m = h.match(/^s-(\d+)-(\d+)-([a-z0-9]+)-([0-9a-f]+)(?:-(diamond|(?:rows|idukku)(?:-\d+)+))?$/);
+  m = h.match(/^s-(\d+)-(\d+)-([a-z0-9]+)-([0-9a-f]+)(?:-(diamond|(?:rows|idukku|circle|hex|cross|star|ring-(?:square|diamond|circle))(?:-\d+)+))?$/);
   if (m) return { shape: m[5], w: +m[1], h: +m[2], sym: SYMS.includes(m[3]) ? m[3] : "none", hex: m[4], title: "Your kolam", hash: "#" + h, studio: "index.html" };
   return { w: 3, h: 3, sym: "c4", hex: "184c", title: "Kolam Nº 001", hash: "#k-1", studio: "index.html#k-1" };
 }

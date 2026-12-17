@@ -96,7 +96,7 @@ export class KolamView {
       const cx = W / 2, cy = H / 2;
       this.root.setAttribute("transform", `rotate(45 ${cx} ${cy})`);
       this.svg.setAttribute("viewBox", `${cx - hx - p} ${cy - hx - p} ${2 * (hx + p)} ${2 * (hx + p)}`);
-    } else if (this.model.grid.rows) {
+    } else if (this.model.grid.free) {
       // Fit the box to the dots; staggered rows are the square grid turned 45°.
       const { dots, tilt } = this.model.grid, cx = W / 2, cy = H / 2, s = Math.SQRT1_2;
       const pts = dots.flatMap(([x, y]) => [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]])
@@ -198,7 +198,7 @@ export class KolamView {
     // furthest out on the two diagonals (on staggered rows, furthest up, down and to the sides).
     const far = (f) => grid.dots.reduce((a, d) => (f(d) > f(a) ? d : a));
     const tips = grid.shape === "diamond" ? [[W / 2, 1], [W - 1, H / 2], [W / 2, H - 1], [1, H / 2]]
-      : grid.rows ? [far(([x, y]) => x - y), far(([x, y]) => x + y), far(([x, y]) => y - x), far(([x, y]) => -x - y)]
+      : grid.free ? [far(([x, y]) => x - y), far(([x, y]) => x + y), far(([x, y]) => y - x), far(([x, y]) => -x - y)]
       : [[1, 1], [W - 1, 1], [1, H - 1], [W - 1, H - 1]];
     const out = (x, y) => Math.atan2(y - cy0, x - cx0);
     const at = (x, y, a, r) => [x + Math.cos(a) * r, y + Math.sin(a) * r];

@@ -1,7 +1,7 @@
 // A lesson for one kolam: set the dots, find the turns, draw it stroke by stroke, practise reading it.
 import { createGrid, computeOrbits, pathD, symKind } from "./kolam-engine.js";
 import { KolamView } from "./kolam-render.js";
-import { kolamFromHash } from "./lib-data.js";
+import { kolamFromHash, outlineName } from "./lib-data.js";
 import { walk, moves, strokes, pieces } from "./kolam-walk.js";
 import { KOLAM, FLOUR, HI, mountWordmark, setKolamLinks } from "./theme.js";
 import { loadLibrary, modelFor } from "./lib-data.js";
@@ -186,6 +186,14 @@ function build(src) {
           ? `<p>Every kolam starts with pulli, the dots. This one has ${grid.dots.length}, in rows of</p>
         <p class="rows">${grid.rows.join("·")}</p>
         <p>${grid.tilt ? "Set each row so its dots sit in the gaps of the row above, half a step along." : "Set each row under the one above, every dot directly over the one beneath."} Keep the spacing even: the line has to fit between every pair of neighbouring dots.</p>`
+          : grid.shape.startsWith("ring")
+          ? (() => { const [, o, ...n] = grid.shape.split("-"); return `<p>Every kolam starts with pulli, the dots. This one has ${grid.dots.length}, set as a ring.</p>
+        <p class="rows">${n.join(" · ")}</p>
+        <p>Set a ${o} ${n[0]} dots across. Leave a ${o} ${n[1]} across in the middle bare${n[2] ? `, then set a ${o} ${n[2]} across again at its centre: an island, which is always a loop of its own` : ""}. The line turns back at the edge of the hole as it does at the outside. Keep the spacing even: the line has to fit between every pair of neighbouring dots.</p>`; })()
+          : outlineName(grid.shape)
+          ? `<p>Every kolam starts with pulli, the dots. This one has ${grid.dots.length}, set as a ${outlineName(grid.shape)}, in rows of</p>
+        <p class="rows">${[...new Set(grid.dots.map((d) => d[1]))].map((y) => grid.dots.filter((d) => d[1] === y).length).join("·")}</p>
+        <p>Set the rows from the top, each centred on the middle, every dot directly over the one beneath. Keep the spacing even: the line has to fit between every pair of neighbouring dots.</p>`
           : grid.shape
           ? `<p>Every kolam starts with pulli, the dots. This one has ${grid.dots.length}, set as a diamond in rows of</p>
         <p class="rows">${[...new Set(grid.dots.map((d) => d[1]))].map((y) => grid.dots.filter((d) => d[1] === y).length).join("·")}</p>

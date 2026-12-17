@@ -110,8 +110,9 @@ for (const k of lib) {
 }
 
 // 9. Studio links carry every shape (the pattern in js/lib-data.js).
-const hash = /^s-(\d+)-(\d+)-([a-z0-9]+)-([0-9a-f]+)(?:-(diamond|(?:rows|idukku)(?:-\d+)+))?$/;
+const hash = /^s-(\d+)-(\d+)-([a-z0-9]+)-([0-9a-f]+)(?:-(diamond|(?:rows|idukku|circle|hex|cross|star|ring-(?:square|diamond|circle))(?:-\d+)+))?$/;
 for (const s of ["s-3-3-d2-100-rows-2-3-2", "s-5-5-c4-1f-diamond", "s-4-4-none-ab-idukku-3-3-3", "s-7-7-c4-1234"]) ok(hash.test(s), `hash ${s}`);
+for (const k of lib) if (k.shape) ok(hash.exec(`s-${k.w}-${k.h}-${k.sym}-${k.g}-${k.shape}`)?.[5] === k.shape, `Nº ${k.id}: a studio link loses the shape ${k.shape}`);
 ok(fs.readFileSync(new URL("../brand-site/js/lib-data.js", import.meta.url), "utf8").includes(hash.source.replace(/\\\//g, "/")), "lib-data.js hash pattern matches this check");
 
 console.table(tally);
