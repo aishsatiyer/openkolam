@@ -11,7 +11,7 @@ const FILES = [
   "use.html", "about.html", "basics.html", "blog.html", "history.html",
   "styles.css", "fonts.css", "manifest.webmanifest", "favicon.ico", "data/library.json",
   "img/icon-48.png", "img/icon-180.png", "img/icon-192.png", "img/icon-512.png",
-  "js/difficulty.js", "js/icons.js", "js/kolam-engine.js", "js/kolam-math.js", "js/kolam-motifs.js", "js/kolam-radial.js", "js/kolam-render.js",
+  "js/difficulty.js", "js/icons.js", "js/kolam-engine.js", "js/kolam-math.js", "js/kolam-motifs.js", "js/kolam-radial.js", "js/kolam-padi.js", "js/kolam-render.js",
   "js/kolam-walk.js", "js/learn.js", "js/lessons.js", "js/lib-data.js", "js/library.js", "js/main.js",
   "js/mathematics.js", "js/maths.js", "js/theme.js", "js/themes.js", "js/use.js", "js/wordmark.js",
   "fonts/HindMadurai-latin-400.woff2", "fonts/HindMadurai-latin-500.woff2", "fonts/HindMadurai-latin-600.woff2",

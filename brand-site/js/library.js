@@ -4,6 +4,7 @@ import { loadLibrary, modelFor, pad3, rowsName, outlineName } from "./lib-data.j
 import { KOLAM, mountWordmark, getLevel } from "./theme.js";
 import { levelDots, duration } from "./difficulty.js";
 import { MOTIFS } from "./kolam-motifs.js";
+import { PADI } from "./kolam-padi.js";
 import { nextLesson, learned } from "./lessons.js";
 
 // New to kolam: the library points to the first lesson; part way through, to the next one.
@@ -34,7 +35,7 @@ const PER = 48;
 let page = Math.max(1, +new URLSearchParams(location.search).get("page") || 1);
 
 // Dot layout menu choices that are a kind of layout (the rest are first kolams or n × n grids).
-const KINDS = ["figure", "rows", "idukku", "diamond", "circle", "hex", "cross", "star", "ring", "hridaya"];
+const KINDS = ["figure", "rows", "idukku", "diamond", "circle", "hex", "cross", "star", "ring", "hridaya", "padi"];
 // Dot layout menu choices that are a set of kolams (see tools/add-set-kolams.mjs), not a layout.
 const SETS = ["lines", "border"];
 const matches = (k) => {
@@ -177,6 +178,8 @@ function build(data) {
   groups.push(["Hridaya kamalam", list.filter((k) => isRows(k, "hridaya")), ""]);
   groups.push(["Woven lines", list.filter((k) => k.set === "lines"), ""]);
   groups.push(["Borders", list.filter((k) => k.set === "border"), ""]);
+  // Padi kolam: straight lines in steps, the one kind here that is not sikku.
+  groups.push(["Padi kolam", list.filter((k) => isRows(k, "padi")), ""]);
   const base = list.filter((k) => !k.set);
   groups.push(["Rows of dots", base.filter((k) => isRows(k, "rows")), ""]);
   groups.push(["Staggered rows", base.filter((k) => isRows(k, "idukku")), ""]);
@@ -191,7 +194,7 @@ function build(data) {
       a.href = `index.html#k-${k.id}`;
       a.dataset.i = list.indexOf(k);
       a.setAttribute("aria-label", `Nº ${k.id}, ${rowsName(k.shape) ? "dots in rows of " + rowsName(k.shape) : outlineName(k.shape) ? "dots in a " + outlineName(k.shape) + (k.loops ? ", " + k.loops + " loops" : "") : k.shape ? "diamond of " + k.n + " rows" : `${k.w ?? k.n} by ${k.h ?? k.n} dots`}, ${k.p ? "drawn from " + MOTIFS[k.p].name.toLowerCase() + ", " : ""}level ${k.lv} of 5, about ${duration(k.t).replace(" s", " seconds").replace(" min", " minutes")} to draw, ${SYM[symKind(k.sym)]}. Open in the studio.`);
-      a.innerHTML = `<div class="art"></div><div class="cap"><b>Nº ${pad3(k.id)}</b><span class="meta">${levelDots(k.lv)}<span>${rowsName(k.shape) ? rowsName(k.shape).split(" ")[0] + " · " : ""}${duration(k.t)}</span></span></div>${isRows(k, "figure") ? `<div class="what">${FIGURES[k.shape.slice(7)].name}</div>` : k.set && k.loops > 1 ? `<div class="what">${k.loops} lines</div>` : isRows(k, "hridaya") ? `<div class="what">${k.shape.split("-")[2]} arms</div>` : ""}`;
+      a.innerHTML = `<div class="art"></div><div class="cap"><b>Nº ${pad3(k.id)}</b><span class="meta">${levelDots(k.lv)}<span>${rowsName(k.shape) ? rowsName(k.shape).split(" ")[0] + " · " : ""}${duration(k.t)}</span></span></div>${isRows(k, "padi") ? `<div class="what">${PADI[k.shape.split("-")[1]].name}</div>` : isRows(k, "figure") ? `<div class="what">${FIGURES[k.shape.slice(7)].name}</div>` : k.set && k.loops > 1 ? `<div class="what">${k.loops} lines</div>` : isRows(k, "hridaya") ? `<div class="what">${k.shape.split("-")[2]} arms</div>` : ""}`;
       a.addEventListener("mouseenter", () => a._view?.play(Math.min(3.2, 0.9 + k.n * 0.25)));
       drawIO.observe(a);
       return a;

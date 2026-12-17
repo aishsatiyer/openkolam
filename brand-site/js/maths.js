@@ -427,5 +427,5 @@ code   = ${a.code}</pre>`,
   }
 }
 
-kolamFromHash().then((src) => { if (src.radial) throw new Error("this is a hridaya kamalam, drawn on arms round a centre, not on a grid. Open it in the Studio."); return build(src); }).catch((e) => { $("#essay").innerHTML = `<p style="padding:40px 0">This kolam could not be read: ${esc(e.message)}</p>`; console.error(e); });
+kolamFromHash().then((src) => { if (src.radial) throw new Error(src.padi ? "this is a padi kolam, straight lines in steps, not a line round dots. Open it in the Studio." : "this is a hridaya kamalam, drawn on arms round a centre, not on a grid. Open it in the Studio."); return build(src); }).catch((e) => { $("#essay").innerHTML = `<p style="padding:40px 0">This kolam could not be read: ${esc(e.message)}</p>`; console.error(e); });
 window.addEventListener("hashchange", () => location.reload());

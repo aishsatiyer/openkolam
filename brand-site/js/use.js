@@ -19,6 +19,12 @@ const SAY = {
   steps: `The same line in ${STEPS} steps. Start at the open ring and follow the pen.`,
   answer: "The answer: one line, round every dot.",
 };
+// A padi kolam is straight lines in steps, not one line round the dots: its own words.
+const SAY_PADI = {
+  dots: "Draw straight lines round these dots, in steps, two or three side by side. No line crosses another.",
+  steps: `The same kolam in ${STEPS} steps: each line a little further every time.`,
+  answer: "The answer: the lines in steps round the dots.",
+};
 const KINDS = ["dots", "steps", "answer"];
 
 function sheet(kind) {
@@ -26,11 +32,13 @@ function sheet(kind) {
   s.className = "sheet" + (S.paper === "letter" ? " letter" : "");
   const n = kind === "dots" ? S.copies : kind === "steps" ? STEPS : 1;
   s.innerHTML = `<div class="top"><span>OpenKolam · ${S.kolam.title.replace("Kolam ", "")}</span><span>${KINDS.indexOf(kind) + 1} of 3</span></div>
-    <p class="say">${SAY[kind]}</p>
+    <p class="say">${(S.kolam.model.grid.padi ? SAY_PADI : SAY)[kind]}</p>
     <div class="k${n === 4 ? " four" : n === STEPS ? " steps" : ""}">${"<div></div>".repeat(n)}</div>`;
   [...s.querySelectorAll(".k > div")].forEach((host, i) => {
     const v = new KolamView(host, { line: INK, dot: INK, gap: INK, colorLoops: false, texture: false, ornament: false, medium: "marker", sparkle: false, showLines: kind !== "dots", stroke: kind === "steps" ? 0.2 : 0.16, dotR: kind === "dots" ? 0.15 : 0.13, pad: 0.6, label: kind === "dots" ? "Dots to draw on" : kind === "steps" ? `Step ${i + 1} of ${STEPS}` : "The answer" });
-    v.setModel(S.kolam.model);
+    // A padi kolam keeps its guide dots hidden on screen; the practice sheet needs them.
+    const m = S.kolam.model;
+    v.setModel(m.grid.padi ? { ...m, grid: { ...m.grid, hideDots: false } } : m);
     if (kind === "steps") { host.dataset.step = i + 1; host._view = v; }
   });
   return s;

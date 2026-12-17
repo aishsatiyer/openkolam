@@ -134,7 +134,7 @@ export class KolamView {
     const sw = o.stroke * M[1], dr = o.dotR * M[2];
     if (med === "colour") for (const [k, v] of Object.entries({ x1: 0, y1: grid.H, x2: grid.W, y2: 0 })) this.rainbow.setAttribute(k, v);
     const centre = o.ornament && grid.w % 2 && grid.h % 2 && grid.dots.some(([x, y]) => x === grid.W / 2 && y === grid.H / 2) ? grid.W / 2 + "," + grid.H / 2 : "";
-    if (o.showDots !== false) for (const [x, y] of grid.dots) if (x + "," + y !== centre) {
+    if (o.showDots !== false && !grid.hideDots) for (const [x, y] of grid.dots) if (x + "," + y !== centre) {
       if (med === "semman") el("circle", { cx: x, cy: y, r: dr * 1.9, fill: o.semman || "#b5432a" }, this.dotsG);
       el("circle", { cx: x, cy: y, r: dr, fill: med === "rangoli" ? "#fffaf0" : med === "colour" ? o.loopColors[1] || o.dot : o.dot }, this.dotsG);
     }
@@ -163,7 +163,7 @@ export class KolamView {
       this.lines.setAttribute("mask", `url(#reveal${this.id})`);
       t.loops.forEach((loop, i) => {
         const d = loop.d || pathD(loop.points, o.smooth === false ? "straight" : o.style);
-        let color = t.count > 1 && o.colorLoops ? o.loopColors[i % o.loopColors.length] : o.line;
+        let color = t.count > 1 && o.colorLoops && !grid.padi ? o.loopColors[i % o.loopColors.length] : o.line;
         if (med === "colour") color = `url(#colour${this.id})`;
         if (med === "rangoli") color = "#fffaf0";
         if (med === "semman") el("path", { d, fill: "none", stroke: o.semman || "#b5432a", "stroke-width": sw * 2.3, "stroke-linecap": "round", "stroke-linejoin": "round" }, this.lines);

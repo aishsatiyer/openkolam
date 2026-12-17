@@ -7,6 +7,7 @@ import {
 import { analyse } from "../brand-site/js/kolam-math.js";
 import { walk, pieces } from "../brand-site/js/kolam-walk.js";
 import { isRadial, radialOf, hridayaLines, hridayaWalk } from "../brand-site/js/kolam-radial.js";
+import { isPadi, padiModel } from "../brand-site/js/kolam-padi.js";
 
 let fail = 0;
 const ok = (cond, msg) => { if (!cond) { fail++; console.log("FAIL", msg); } };
@@ -74,7 +75,7 @@ for (const [w, h, shape] of [[3, 3], [4, 3], [5, 5, "diamond"], [0, 0, "idukku-2
 // 6. The library: unique numbers, valid shapes, every kolam's word fits its grid and its
 //    symmetry, and the loop count matches what the entry says.
 const libAll = JSON.parse(fs.readFileSync(new URL("../brand-site/data/library.json", import.meta.url)));
-const lib = libAll.filter((k) => !isRadial(k.shape));
+const lib = libAll.filter((k) => !isRadial(k.shape) && !isPadi(k.shape));
 ok(new Set(libAll.map((k) => k.id)).size === libAll.length, "library ids unique");
 // Hridaya kamalam: as many lines as the entry says, gcd(m, n), and every dot on its arms met once.
 for (const k of libAll.filter((x) => isRadial(x.shape))) {
@@ -82,6 +83,20 @@ for (const k of libAll.filter((x) => isRadial(x.shape))) {
   ok(lines > 0 && lines === (k.loops || 1) && w.length === lines, `Nº ${k.id}: hridaya lines`);
   const met = new Set(w.flat().map((p) => p.join(",")));
   ok(met.size === m * n && w.reduce((a, l) => a + l.length, 0) === m * n, `Nº ${k.id}: hridaya dots met once each`);
+  ok(k.lv >= 1 && k.lv <= 5 && Number.isInteger(k.t) && k.t > 0, `Nº ${k.id}: level and time`);
+}
+// Padi kolam: the design traces (no cells meeting only at a corner), as many lines as the entry
+// says, every corner square, no two lines crossing, and a level and time.
+for (const k of libAll.filter((x) => isPadi(x.shape))) {
+  let m;
+  try { m = padiModel(k.shape); } catch (e) { ok(false, `Nº ${k.id}: padi ${e.message}`); continue; }
+  ok(m.count === k.loops && k.set === "padi", `Nº ${k.id}: padi lines`);
+  ok(m.loops.every((l) => l.points.every((p, i, P) => { const q = P[(i + 1) % P.length]; return Math.abs(p[0] - q[0]) < 1e-9 || Math.abs(p[1] - q[1]) < 1e-9; })), `Nº ${k.id}: padi corners square`);
+  const segs = m.loops.map((l) => l.points.map((p, i, P) => [p, P[(i + 1) % P.length]]));
+  const cross = (a, b) => { const [p, q] = a, [r, t] = b; const hA = Math.abs(p[1] - q[1]) < 1e-9, hB = Math.abs(r[1] - t[1]) < 1e-9; if (hA === hB) return false; const [H, V] = hA ? [a, b] : [b, a]; const y = H[0][1], x = V[0][0]; return x > Math.min(H[0][0], H[1][0]) + 1e-6 && x < Math.max(H[0][0], H[1][0]) - 1e-6 && y > Math.min(V[0][1], V[1][1]) + 1e-6 && y < Math.max(V[0][1], V[1][1]) - 1e-6; };
+  let crossed = false;
+  for (let i = 0; i < segs.length && !crossed; i++) for (let j = i + 1; j < segs.length && !crossed; j++) for (const a of segs[i]) { if (segs[j].some((b) => cross(a, b))) { crossed = true; break; } }
+  ok(!crossed, `Nº ${k.id}: padi lines cross`);
   ok(k.lv >= 1 && k.lv <= 5 && Number.isInteger(k.t) && k.t > 0, `Nº ${k.id}: level and time`);
 }
 for (const k of lib) {

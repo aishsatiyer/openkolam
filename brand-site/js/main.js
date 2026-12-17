@@ -4,6 +4,7 @@ import { KolamView } from "./kolam-render.js";
 import { loadLibrary, modelFor, pad3 } from "./lib-data.js";
 import { lessonOf } from "./lessons.js";
 import { isRadial } from "./kolam-radial.js";
+import { isPadi } from "./kolam-padi.js";
 import { measure, levelDots, duration } from "./difficulty.js";
 import { KOLAM, MEDIA, MEDIUM, setMedium, mountWordmark, setKolamLinks, getLevel, setLevel, SMALL, thin } from "./theme.js";
 
@@ -167,7 +168,7 @@ let easy = null;
 function showLib(k, list) {
   const model = modelFor(k);
   state.lib = { k, bits: Array.from(model.state).join("") };
-  state.radial = isRadial(k.shape);
+  state.radial = isRadial(k.shape) || isPadi(k.shape);
   const fig = /^figure-/.test(k.shape || "");
   Object.assign(state, { n: k.n, sym: symKind(k.sym), figure: fig ? model.grid : null, dots: fig || state.radial ? null : model.grid });
   view.setModel(model);
