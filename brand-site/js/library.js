@@ -1,5 +1,5 @@
 import { KolamView } from "./kolam-render.js";
-import { symKind } from "./kolam-engine.js";
+import { symKind, FIGURES } from "./kolam-engine.js";
 import { loadLibrary, modelFor, pad3, rowsName, outlineName } from "./lib-data.js";
 import { KOLAM, mountWordmark, getLevel } from "./theme.js";
 import { levelDots, duration } from "./difficulty.js";
@@ -22,7 +22,7 @@ const PER = 48;
 let page = Math.max(1, +new URLSearchParams(location.search).get("page") || 1);
 
 // Dots menu choices that are a kind of layout (the rest are first kolams or n × n grids).
-const KINDS = ["rows", "idukku", "diamond", "circle", "hex", "cross", "star", "ring"];
+const KINDS = ["figure", "rows", "idukku", "diamond", "circle", "hex", "cross", "star", "ring"];
 const matches = (k) => {
     const kind = k.shape ? k.shape.split("-")[0] : "";
     const ok = (filter.size === "all" || (filter.size === "easy" ? !!k.easy : KINDS.includes(filter.size) ? kind === filter.size : !k.easy && !k.shape && String(k.n) === filter.size)) && (filter.sym === "all" || symKind(k.sym) === filter.sym) && (filter.lv === "all" || String(k.lv) === filter.lv)
@@ -135,6 +135,8 @@ function build(data) {
   const groups = [["First kolams", list.filter((k) => k.easy), "all "]];
   const rowsOf = (n) => { const r = (n - 1) / 2; return Array.from({ length: n }, (_, j) => 2 * (r - Math.abs(j - r)) + 1).join("·"); };
   const isRows = (k, kind) => (k.shape || "").startsWith(kind + "-");
+  // Figures: the dots in the outline of a thing, a lamp, a pot, a fish. New to most, so near the top.
+  groups.push(["Figures", list.filter((k) => isRows(k, "figure")), ""]);
   groups.push(["Rows of dots", list.filter((k) => isRows(k, "rows")), ""]);
   groups.push(["Staggered rows", list.filter((k) => isRows(k, "idukku")), ""]);
   // Outlines: one group each, in this order.
@@ -148,7 +150,7 @@ function build(data) {
       a.href = `index.html#k-${k.id}`;
       a.dataset.i = list.indexOf(k);
       a.setAttribute("aria-label", `Nº ${k.id}, ${rowsName(k.shape) ? "dots in rows of " + rowsName(k.shape) : outlineName(k.shape) ? "dots in a " + outlineName(k.shape) + (k.loops ? ", " + k.loops + " loops" : "") : k.shape ? "diamond of " + k.n + " rows" : `${k.w ?? k.n} by ${k.h ?? k.n} dots`}, ${k.p ? "drawn from " + MOTIFS[k.p].name.toLowerCase() + ", " : ""}level ${k.lv} of 5, about ${duration(k.t).replace(" s", " seconds").replace(" min", " minutes")} to draw, ${SYM[symKind(k.sym)]}. Open in the studio.`);
-      a.innerHTML = `<div class="art"></div><div class="cap"><b>Nº ${pad3(k.id)}</b><span class="meta">${levelDots(k.lv)}<span>${rowsName(k.shape) ? rowsName(k.shape).split(" ")[0] + " · " : ""}${duration(k.t)}</span></span></div>`;
+      a.innerHTML = `<div class="art"></div><div class="cap"><b>Nº ${pad3(k.id)}</b><span class="meta">${levelDots(k.lv)}<span>${rowsName(k.shape) ? rowsName(k.shape).split(" ")[0] + " · " : ""}${duration(k.t)}</span></span></div>${isRows(k, "figure") ? `<div class="what">${FIGURES[k.shape.slice(7)].name}</div>` : ""}`;
       a.addEventListener("mouseenter", () => a._view?.play(Math.min(3.2, 0.9 + k.n * 0.25)));
       drawIO.observe(a);
       return a;

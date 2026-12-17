@@ -5,7 +5,7 @@
 // its address, comes from the saved copy first. On this computer (localhost) the network comes
 // first, so edits show on reload.
 // tools/check-engine.mjs checks that FILES lists every file of the site.
-const CACHE = "openkolam-2";
+const CACHE = "openkolam-3";
 const FILES = [
   "./", "index.html", "library.html", "learn.html", "maths.html", "mathematics.html", "themes.html",
   "use.html", "about.html", "basics.html", "blog.html", "history.html",

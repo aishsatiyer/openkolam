@@ -91,7 +91,168 @@ export function rowLayout(shape) {
  * so the line turns back at the edge of a hole as it does at the outside.
  * Returns { w, h, cells } or null.
  */
+/**
+ * Figures: the dots set out in the outline of a thing, the way a kolam for a festival or a
+ * doorstep shows a lamp, a pot or a fish. Drawn as maps, one row of text per row of dots
+ * (x a dot, . none). The sikku line runs round them, and the outline shows through it.
+ */
+export const FIGURES = {
+  lamp: { name: "Lamp", about: "Kuthu vilakku, the brass lamp: flame, bowl, stem and foot.", map: [
+    ".....x.....",
+    "....xxx....",
+    "....xxx....",
+    ".....x.....",
+    "xxxxxxxxxxx",
+    ".xxxxxxxxx.",
+    "..xxxxxxx..",
+    "....xxx....",
+    "....xxx....",
+    "....xxx....",
+    "..xxxxxxx..",
+    ".xxxxxxxxx.",
+  ] },
+  pot: { name: "Pot", about: "The Pongal pot, mango leaves at its mouth, boiling over.", map: [
+    ".x...x...x.",
+    ".xx..x..xx.",
+    "..xxxxxxx..",
+    "....xxx....",
+    "..xxxxxxx..",
+    ".xxxxxxxxx.",
+    "xxxxxxxxxxx",
+    "xxxxxxxxxxx",
+    ".xxxxxxxxx.",
+    "..xxxxxxx..",
+  ] },
+  tower: { name: "Gopuram", about: "A temple tower: stepped tiers, the kalasam on top, the gate below.", map: [
+    ".....x.....",
+    "....xxx....",
+    "...xxxxx...",
+    "...xxxxx...",
+    "..xxxxxxx..",
+    "..xxxxxxx..",
+    ".xxxxxxxxx.",
+    ".xxxxxxxxx.",
+    "xxxxxxxxxxx",
+    "xxxx...xxxx",
+    "xxxx...xxxx",
+  ] },
+  fish: { name: "Fish", about: "Meen, a sign of plenty: round body, forked tail.", map: [
+    "....xxxx.....x",
+    "..xxxxxxxx..xx",
+    ".xxxxxxxxxxxxx",
+    "xxxxxxxxxxxxx.",
+    ".xxxxxxxxxxxxx",
+    "..xxxxxxxx..xx",
+    "....xxxx.....x",
+  ] },
+  butterfly: { name: "Butterfly", about: "Four wings that meet at a narrow body.", map: [
+    "xxx.....xxx",
+    "xxxx...xxxx",
+    "xxxxx.xxxxx",
+    ".xxxxxxxxx.",
+    "...xxxxx...",
+    ".xxxxxxxxx.",
+    "xxxxx.xxxxx",
+    "xxxx...xxxx",
+    "xxx.....xxx",
+  ] },
+  lotus: { name: "Lotus", about: "Thamarai: petals opening upward from a round heart.", map: [
+    ".....x.....",
+    "....xxx....",
+    ".x..xxx..x.",
+    ".xx.xxx.xx.",
+    ".xxxxxxxxx.",
+    "xxxxxxxxxxx",
+    ".xxxxxxxxx.",
+    "...xxxxx...",
+    ".....x.....",
+    "..xxxxxxx..",
+  ] },
+  bell: { name: "Bell", about: "The temple bell, its handle and tongue.", map: [
+    ".....x.....",
+    "....xxx....",
+    "...xxxxx...",
+    "...xxxxx...",
+    "..xxxxxxx..",
+    "..xxxxxxx..",
+    ".xxxxxxxxx.",
+    "xxxxxxxxxxx",
+    ".....x.....",
+  ] },
+  mango: { name: "Mango", about: "Manga, the paisley: a drop with its tip curled over.", map: [
+    ".......xx..",
+    ".....xxxx..",
+    "...xxxxxxx.",
+    "..xxxxxxxxx",
+    ".xxxxxxxxxx",
+    "xxxxxxxxxx.",
+    "xxxxxxxxx..",
+    ".xxxxxxx...",
+    "..xxxxx....",
+  ] },
+  heart: { name: "Heart", about: "Two rounds that meet in a point.", map: [
+    ".xxx...xxx.",
+    "xxxxx.xxxxx",
+    "xxxxxxxxxxx",
+    "xxxxxxxxxxx",
+    ".xxxxxxxxx.",
+    "..xxxxxxx..",
+    "...xxxxx...",
+    "....xxx....",
+    ".....x.....",
+  ] },
+  kite: { name: "Kite", about: "Pattam: a diamond on the wind, its tail behind.", map: [
+    "....x......",
+    "...xxx.....",
+    "..xxxxx....",
+    ".xxxxxxx...",
+    "..xxxxx....",
+    "...xxx.....",
+    "....xx.....",
+    ".....x.....",
+    ".....xx....",
+    "......x....",
+  ] },
+  flower: { name: "Flower", about: "Poo: eight petals round a heart, a window between each pair.", map: [
+    "....xxx....",
+    "...xxxxx...",
+    ".xx.xxx.xx.",
+    "xxxx.x.xxxx",
+    "xxxxxxxxxxx",
+    "xxxx.x.xxxx",
+    ".xx.xxx.xx.",
+    "...xxxxx...",
+    "....xxx....",
+  ] },
+  moon: { name: "Crescent", about: "Pirai, the new moon: a curve thick in the middle, thin at the tips.", map: [
+    "...xxxx..",
+    ".xxxxx...",
+    "xxxx.....",
+    "xxx......",
+    "xxx......",
+    "xxxx.....",
+    ".xxxxx...",
+    "...xxxx..",
+  ] },
+  garland: { name: "Thoranam", about: "The mango-leaf garland hung over a doorway.", map: [
+    "xxxxxxxxxxxxxxx",
+    "xxxxxxxxxxxxxxx",
+    ".x...x...x...x.",
+    "xxx.xxx.xxx.xxx",
+    "xxx.xxx.xxx.xxx",
+    ".x...x...x...x.",
+  ] },
+};
+
 export function shapeLayout(shape) {
+  const fig = /^figure-([a-z]+)$/.exec(shape || "");
+  if (fig) {
+    const map = FIGURES[fig[1]]?.map;
+    if (!map) return null;
+    const cells = [];
+    map.forEach((row, j) => [...row].forEach((c, i) => { if (c === "x") cells.push([i, j]); }));
+    return { w: Math.max(...map.map((r) => r.length)), h: map.length, cells };
+  }
   const m = /^(circle|hex|cross|ring-(?:square|diamond|circle))((?:-\d+)+)$/.exec(shape || "");
   if (!m) return null;
   const n = m[2].slice(1).split("-").map(Number), kind = m[1];
