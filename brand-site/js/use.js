@@ -137,6 +137,8 @@ $("#rand").addEventListener("click", () => useLib(S.list[Math.floor(Math.random(
 // Start from the kolam in the link (from the studio or the library), else Nº 001.
 Promise.all([loadLibrary(), kolamFromHash()]).then(([list, src]) => {
   S.list = [...list].sort((a, b) => a.id - b.id);
+  const k = src.id && list.find((x) => x.id === src.id);
+  if (k) return useLib(k);
   const grid = createGrid(src.w, src.h, { shape: src.shape });
   const state = Uint8Array.from(BigInt("0x" + src.hex).toString(2).slice(1), (c) => +c);
   S.kolam = { model: { grid, state, ...computeOrbits(grid, src.sym) }, title: src.title, id: +(src.hash.match(/^#k-(\d+)$/) || [])[1] || 0 };

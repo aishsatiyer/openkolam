@@ -6,6 +6,7 @@ import {
 } from "../brand-site/js/kolam-engine.js";
 import { analyse } from "../brand-site/js/kolam-math.js";
 import { walk, pieces } from "../brand-site/js/kolam-walk.js";
+import { isRadial, radialOf, hridayaLines, hridayaWalk } from "../brand-site/js/kolam-radial.js";
 
 let fail = 0;
 const ok = (cond, msg) => { if (!cond) { fail++; console.log("FAIL", msg); } };
@@ -72,8 +73,17 @@ for (const [w, h, shape] of [[3, 3], [4, 3], [5, 5, "diamond"], [0, 0, "idukku-2
 
 // 6. The library: unique numbers, valid shapes, every kolam's word fits its grid and its
 //    symmetry, and the loop count matches what the entry says.
-const lib = JSON.parse(fs.readFileSync(new URL("../brand-site/data/library.json", import.meta.url)));
-ok(new Set(lib.map((k) => k.id)).size === lib.length, "library ids unique");
+const libAll = JSON.parse(fs.readFileSync(new URL("../brand-site/data/library.json", import.meta.url)));
+const lib = libAll.filter((k) => !isRadial(k.shape));
+ok(new Set(libAll.map((k) => k.id)).size === libAll.length, "library ids unique");
+// Hridaya kamalam: as many lines as the entry says, gcd(m, n), and every dot on its arms met once.
+for (const k of libAll.filter((x) => isRadial(x.shape))) {
+  const { m, n } = radialOf(k.shape), lines = hridayaLines(m, n), w = hridayaWalk(m, n);
+  ok(lines > 0 && lines === (k.loops || 1) && w.length === lines, `Nº ${k.id}: hridaya lines`);
+  const met = new Set(w.flat().map((p) => p.join(",")));
+  ok(met.size === m * n && w.reduce((a, l) => a + l.length, 0) === m * n, `Nº ${k.id}: hridaya dots met once each`);
+  ok(k.lv >= 1 && k.lv <= 5 && Number.isInteger(k.t) && k.t > 0, `Nº ${k.id}: level and time`);
+}
 for (const k of lib) {
   const g = createGrid(k.w ?? k.n, k.h ?? k.n, { shape: k.shape }), s = bitsOf(k.g);
   if (s.length !== g.internal.length) { ok(false, `Nº ${k.id}: word has ${s.length} bits, grid has ${g.internal.length} gaps`); continue; }

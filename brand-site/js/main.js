@@ -2,6 +2,7 @@ import { generate, symKind } from "./kolam-engine.js";
 import { fromMotif, MOTIFS } from "./kolam-motifs.js";
 import { KolamView } from "./kolam-render.js";
 import { loadLibrary, modelFor, pad3 } from "./lib-data.js";
+import { isRadial } from "./kolam-radial.js";
 import { measure, levelDots, duration } from "./difficulty.js";
 import { KOLAM, MEDIA, MEDIUM, setMedium, mountWordmark, setKolamLinks, getLevel, setLevel, SMALL, thin } from "./theme.js";
 
@@ -13,7 +14,7 @@ mountWordmark();
 
 // figure: the outline grid while a figure kolam (a fish, a lamp) is showing. A figure has one
 // size, so the dot buttons hide, and a symmetry button fills the same outline again.
-const state = { n: 7, sym: "c4", seed: randomSeed(), figure: null };
+const state = { n: 7, sym: "c4", seed: randomSeed(), figure: null, radial: false, lib: null };
 const status = $("#status");
 const view = new KolamView($("#kolam"), {
   ...KOLAM,
@@ -24,6 +25,16 @@ const view = new KolamView($("#kolam"), {
   pad: 2.2,
   label: "Kolam. Tap between two dots to change the line there.",
   onChange: (v) => {
+    // A library kolam drawn in several lines on purpose, or a hridaya kamalam: its own level and
+    // time, and "lines", not "loops" (which means a kolam not finished yet).
+    const lib = state.lib && Array.from(v.model.state).join("") === state.lib.bits ? state.lib.k : null;
+    if (lib && (v.model.loops || v.count > 1)) {
+      setKolamLinks("#k-" + lib.id);
+      status.textContent = v.count === 1 ? "One line" : `${v.count} lines`;
+      status.classList.remove("split");
+      $("#level").innerHTML = `${levelDots(lib.lv)}<span class="time">${duration(lib.t)}</span>`;
+      return;
+    }
     const bits = Array.from(v.model.state).join("");
     const hash = `#s-${v.model.grid.w}-${v.model.grid.h}-${v.model.symmetry || state.sym}-${BigInt("0b1" + bits).toString(16)}${v.model.grid.shape ? "-" + v.model.grid.shape : ""}`;
     setKolamLinks(hash);
@@ -51,10 +62,13 @@ const allowed = (grid) => {
 };
 const show = (el, on) => { el.style.display = on ? "" : "none"; };
 function sync() {
-  const fig = state.figure, ok = fig && allowed(fig);
-  show($("#size"), !fig); show($("#size").nextElementSibling, !fig);
+  // A hridaya kamalam has no gaps: no size, no symmetry, no variations, nothing for Learn or Maths.
+  const rad = !!state.radial, fig = state.figure, ok = fig && allowed(fig);
+  show($("#size"), !fig && !rad); show($("#size").nextElementSibling, !fig && !rad);
   for (const b of $$("#sym button")) show(b, !fig || ok.has(b.dataset.s));
-  show($("#sym"), !fig || ok.size > 0); show($("#sym").nextElementSibling, !fig || ok.size > 0);
+  show($("#sym"), !rad && (!fig || ok.size > 0)); show($("#sym").nextElementSibling, !rad && (!fig || ok.size > 0));
+  for (const a of $$("#vars-btn, [data-nav=learn], [data-nav=maths]")) show(a, !rad);
+  if (rad && !varsBox.hidden) toggleVariations(false);
   for (const b of $$("#size button")) b.classList.toggle("on", +b.dataset.n === state.n);
   for (const b of $$("#sym button")) b.classList.toggle("on", b.dataset.s === state.sym);
 }
@@ -147,6 +161,8 @@ function toggleDecor() {
 let easy = null;
 function showLib(k, list) {
   const model = modelFor(k);
+  state.lib = { k, bits: Array.from(model.state).join("") };
+  state.radial = isRadial(k.shape);
   Object.assign(state, { n: k.n, sym: symKind(k.sym), figure: /^figure-/.test(k.shape || "") ? model.grid : null });
   view.setModel(model);
   view.play();
@@ -156,7 +172,7 @@ function showLib(k, list) {
   refreshVariations();
 }
 function newKolam() {
-  state.figure = null;
+  state.figure = null; state.radial = false; state.lib = null;
   if (!easy) return draw();
   const next = easy.filter((k) => k.id !== view.model?.libId);
   const k = next[Math.floor(Math.random() * next.length)];

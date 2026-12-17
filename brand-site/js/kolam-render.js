@@ -153,7 +153,8 @@ export class KolamView {
       }
     }
 
-    const t = trace(grid, state);
+    // A radial kolam (kolam-radial.js) brings its loops already traced, each with its path.
+    const t = this.model.loops ? { count: this.model.loops.length, loops: this.model.loops } : trace(grid, state);
     this.count = t.count;
     this.paths = [];
     if (o.showLines) {
@@ -161,7 +162,7 @@ export class KolamView {
       else this.lines.removeAttribute("filter");
       this.lines.setAttribute("mask", `url(#reveal${this.id})`);
       t.loops.forEach((loop, i) => {
-        const d = pathD(loop.points, o.smooth === false ? "straight" : o.style);
+        const d = loop.d || pathD(loop.points, o.smooth === false ? "straight" : o.style);
         let color = t.count > 1 && o.colorLoops ? o.loopColors[i % o.loopColors.length] : o.line;
         if (med === "colour") color = `url(#colour${this.id})`;
         if (med === "rangoli") color = "#fffaf0";
