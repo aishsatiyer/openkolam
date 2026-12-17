@@ -139,7 +139,7 @@ function build(data) {
   const isRows = (k, kind) => (k.shape || "").startsWith(kind + "-");
   // Figures: the dots in the outline of a thing, a lamp, a pot, a fish. New to most, so near the top.
   const figSet = (k) => FIGURES[k.shape.slice(7)]?.set;
-  for (const [set, title] of [["animals", "Animals"], ["birds", "Birds"], ["puja", "Puja"], ["things", "Figures"]]) groups.push([title, list.filter((k) => isRows(k, "figure") && figSet(k) === set), ""]);
+  for (const [set, title] of [["temple", "Temples and chariots"], ["lotus", "Lotus"], ["animals", "Animals"], ["birds", "Birds"], ["puja", "Puja and tulasi"], ["things", "Figures"]]) groups.push([title, list.filter((k) => isRows(k, "figure") && figSet(k) === set), ""]);
   // The classic on arms round a centre, then kolams in several woven lines, then doorstep borders.
   groups.push(["Hridaya kamalam", list.filter((k) => isRows(k, "hridaya")), ""]);
   groups.push(["Woven lines", list.filter((k) => k.set === "lines"), ""]);
