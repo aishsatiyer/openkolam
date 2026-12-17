@@ -25,6 +25,7 @@ const view = new KolamView($("#kolam"), {
   pad: 2.2,
   label: "Kolam. Tap between two dots to change the line there.",
   onChange: (v) => {
+    // A library kolam not yet changed keeps its number in every link (Learn it, Its maths, Print).
     // A library kolam drawn in several lines on purpose, or a hridaya kamalam: its own level and
     // time, and "lines", not "loops" (which means a kolam not finished yet).
     const lib = state.lib && Array.from(v.model.state).join("") === state.lib.bits ? state.lib.k : null;
@@ -36,7 +37,7 @@ const view = new KolamView($("#kolam"), {
       return;
     }
     const bits = Array.from(v.model.state).join("");
-    const hash = `#s-${v.model.grid.w}-${v.model.grid.h}-${v.model.symmetry || state.sym}-${BigInt("0b1" + bits).toString(16)}${v.model.grid.shape ? "-" + v.model.grid.shape : ""}`;
+    const hash = lib ? "#k-" + lib.id : `#s-${v.model.grid.w}-${v.model.grid.h}-${v.model.symmetry || state.sym}-${BigInt("0b1" + bits).toString(16)}${v.model.grid.shape ? "-" + v.model.grid.shape : ""}`;
     setKolamLinks(hash);
     status.textContent = v.count === 1 ? "One line" : `${v.count} loops`;
     status.classList.toggle("split", v.count !== 1);

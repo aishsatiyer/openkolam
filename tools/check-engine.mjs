@@ -115,7 +115,9 @@ for (const k of lib) {
   const listed = new Set([...sw.slice(sw.indexOf("const FILES"), sw.indexOf("];")).matchAll(/"([^"]+)"/g)].map((m) => m[1]));
   const root = new URL("../brand-site/", import.meta.url);
   const tracked = execSync("git ls-files", { cwd: root }).toString().trim().split("\n");
-  for (const f of tracked) if (f !== "sw.js") ok(listed.has(f), `sw.js does not save ${f}`);
+  // robots.txt and sitemap.xml are for search engines, not for anyone reading offline.
+  const SKIP = new Set(["sw.js", "robots.txt", "sitemap.xml"]);
+  for (const f of tracked) if (!SKIP.has(f)) ok(listed.has(f), `sw.js does not save ${f}`);
   for (const f of listed) if (f !== "./") ok(fs.existsSync(new URL(f, root)), `sw.js lists ${f}, which is missing`);
 }
 

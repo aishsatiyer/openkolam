@@ -34,7 +34,7 @@ function build(src) {
   const mirrors = state.reduce((s, v) => s + v, 0);
   const crossings = grid.internal.length - mirrors;
 
-  document.title = `Learn to draw ${src.title}`;
+  document.title = `Learn to draw ${src.id ? src.title : "your kolam"}`;
   const lesson = lessonOf(+(src.hash.match(/^#k-(\d+)$/) || [])[1]);
   $("#lesson").hidden = false;
   $("#kicker").textContent = lesson ? `Lesson ${lesson.n} of ${LESSONS.length} · ${lesson.name}` : `${src.title} · ${grid.dots.length} pulli`;
