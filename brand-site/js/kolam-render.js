@@ -42,30 +42,33 @@ export class KolamView {
 
     const svg = (this.svg = el("svg", { class: "kolam-svg", role: "img", "aria-label": this.opts.label }, container));
     const defs = el("defs", {}, svg);
-    const f = el("filter", { id: `grain${this.id}`, x: "-10%", y: "-10%", width: "120%", height: "120%" }, defs);
-    el("feTurbulence", { type: "fractalNoise", baseFrequency: "2.4", numOctaves: "2", seed: String(this.id), result: "n" }, f);
-    el("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: String(this.opts.wobble ?? 0.16), xChannelSelector: "R", yChannelSelector: "G" }, f);
-    // The other media: fine powder, wet batter, chalk.
-    const fine = el("filter", { id: `fine${this.id}`, x: "-10%", y: "-10%", width: "120%", height: "120%" }, defs);
-    el("feTurbulence", { type: "fractalNoise", baseFrequency: "0.75", numOctaves: "2", seed: String(this.id), result: "n" }, fine);
-    el("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: "0.16", xChannelSelector: "R", yChannelSelector: "G", result: "d" }, fine);
-    el("feGaussianBlur", { in: "d", stdDeviation: "0.03" }, fine);
-    // Fine podi scatters: loose grains, densest on the line and thinning out either side of it.
-    [["core", 4.2, -1.55, 0.06], ["mid", 6, -3.1, 0.12], ["far", 8, -5.4, 0.22]].forEach(([k, a, b, disp], i) => {
-      const sc = el("filter", { id: `scatter${k}${this.id}`, x: "-20%", y: "-20%", width: "140%", height: "140%" }, defs);
-      el("feTurbulence", { type: "fractalNoise", baseFrequency: "26", numOctaves: "1", seed: String(this.id + 11 + i), result: "n" }, sc);
-      el("feColorMatrix", { in: "n", values: `0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${a} 0 0 0 ${b}`, result: "g" }, sc);
-      el("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: String(disp), xChannelSelector: "R", yChannelSelector: "G", result: "d" }, sc);
-      el("feComposite", { in: "d", in2: "g", operator: "in" }, sc);
-    });
-    const wet = el("filter", { id: `wet${this.id}`, x: "-10%", y: "-10%", width: "120%", height: "120%" }, defs);
-    el("feTurbulence", { type: "fractalNoise", baseFrequency: "0.9", numOctaves: "1", seed: String(this.id + 3), result: "n" }, wet);
-    el("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: "0.1", xChannelSelector: "R", yChannelSelector: "G" }, wet);
-    const chalk = el("filter", { id: `chalk${this.id}`, x: "-10%", y: "-10%", width: "120%", height: "120%" }, defs);
-    el("feTurbulence", { type: "fractalNoise", baseFrequency: "5", numOctaves: "2", seed: String(this.id + 7), result: "n" }, chalk);
-    el("feColorMatrix", { in: "n", values: "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4.5 0 0 0 -1.7", result: "a" }, chalk);
-    el("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: "0.08", xChannelSelector: "R", yChannelSelector: "G", result: "d" }, chalk);
-    el("feComposite", { in: "d", in2: "a", operator: "in" }, chalk);
+    // The textures of the media, as noise filters. A plain drawing (the library cards) needs none.
+    if (this.opts.texture !== false) {
+      const f = el("filter", { id: `grain${this.id}`, x: "-10%", y: "-10%", width: "120%", height: "120%" }, defs);
+      el("feTurbulence", { type: "fractalNoise", baseFrequency: "2.4", numOctaves: "2", seed: String(this.id), result: "n" }, f);
+      el("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: String(this.opts.wobble ?? 0.16), xChannelSelector: "R", yChannelSelector: "G" }, f);
+      // The other media: fine powder, wet batter, chalk.
+      const fine = el("filter", { id: `fine${this.id}`, x: "-10%", y: "-10%", width: "120%", height: "120%" }, defs);
+      el("feTurbulence", { type: "fractalNoise", baseFrequency: "0.75", numOctaves: "2", seed: String(this.id), result: "n" }, fine);
+      el("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: "0.16", xChannelSelector: "R", yChannelSelector: "G", result: "d" }, fine);
+      el("feGaussianBlur", { in: "d", stdDeviation: "0.03" }, fine);
+      // Fine podi scatters: loose grains, densest on the line and thinning out either side of it.
+      [["core", 4.2, -1.55, 0.06], ["mid", 6, -3.1, 0.12], ["far", 8, -5.4, 0.22]].forEach(([k, a, b, disp], i) => {
+        const sc = el("filter", { id: `scatter${k}${this.id}`, x: "-20%", y: "-20%", width: "140%", height: "140%" }, defs);
+        el("feTurbulence", { type: "fractalNoise", baseFrequency: "26", numOctaves: "1", seed: String(this.id + 11 + i), result: "n" }, sc);
+        el("feColorMatrix", { in: "n", values: `0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${a} 0 0 0 ${b}`, result: "g" }, sc);
+        el("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: String(disp), xChannelSelector: "R", yChannelSelector: "G", result: "d" }, sc);
+        el("feComposite", { in: "d", in2: "g", operator: "in" }, sc);
+      });
+      const wet = el("filter", { id: `wet${this.id}`, x: "-10%", y: "-10%", width: "120%", height: "120%" }, defs);
+      el("feTurbulence", { type: "fractalNoise", baseFrequency: "0.9", numOctaves: "1", seed: String(this.id + 3), result: "n" }, wet);
+      el("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: "0.1", xChannelSelector: "R", yChannelSelector: "G" }, wet);
+      const chalk = el("filter", { id: `chalk${this.id}`, x: "-10%", y: "-10%", width: "120%", height: "120%" }, defs);
+      el("feTurbulence", { type: "fractalNoise", baseFrequency: "5", numOctaves: "2", seed: String(this.id + 7), result: "n" }, chalk);
+      el("feColorMatrix", { in: "n", values: "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4.5 0 0 0 -1.7", result: "a" }, chalk);
+      el("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: "0.08", xChannelSelector: "R", yChannelSelector: "G", result: "d" }, chalk);
+      el("feComposite", { in: "d", in2: "a", operator: "in" }, chalk);
+      }
     this.rainbow = el("linearGradient", { id: `colour${this.id}`, gradientUnits: "userSpaceOnUse" }, defs);
     [["0", "#e8336f"], [".3", "#f2a516"], [".55", "#2fa35c"], [".8", "#2f6fd6"], ["1", "#9b3fd0"]].forEach(([offset, c]) => el("stop", { offset, "stop-color": c }, this.rainbow));
     this.mask = el("mask", { id: `reveal${this.id}`, maskUnits: "userSpaceOnUse" }, defs);
@@ -283,7 +286,7 @@ export class KolamView {
     for (const [x, y] of grid.dots) diamond(x, y);
     const at = new Set(grid.dots.map(([x, y]) => x + "," + y));
     for (let x = 2; x < grid.W; x += 2) for (let y = 2; y < grid.H; y += 2) if ([[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([a, b]) => at.has(x + a + "," + (y + b)))) diamond(x, y);
-    g.setAttribute("filter", `url(#grain${this.id})`);
+    if (this.opts.texture !== false) g.setAttribute("filter", `url(#grain${this.id})`);
   }
 
   /** Pour the flour: reveal every loop along its traced order. */

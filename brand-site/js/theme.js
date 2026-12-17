@@ -632,6 +632,50 @@ export function layers(theme, pattern, edge, box) {
   return [e, pattern.make(theme)].filter((l) => l && l !== "none").join(", ") || "none";
 }
 
+// ---- Textures drawn once ------------------------------------------------------------
+// Noise textures (lime wash, chaanam, granite…) are SVG filters the browser works out afresh on
+// every page it opens. After the first time, a picture of the tile is kept and used instead.
+const RASTER_KEY = "openkolam-raster";
+const DPR = typeof devicePixelRatio === "number" ? Math.min(2, Math.ceil(devicePixelRatio)) : 1;
+const SVG_URL = /url\("data:image\/svg\+xml,([^"]+)"\)/g;
+const noisy = (enc) => /fe(Turbulence|GaussianBlur|DisplacementMap)/.test(enc);
+const keyOf = (enc) => { let h = 0; for (let i = 0; i < enc.length; i++) h = (Math.imul(31, h) + enc.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + "." + enc.length + "@" + DPR; };
+function rasters() { try { return JSON.parse(localStorage.getItem(RASTER_KEY)) || {}; } catch { return {}; } }
+/** The CSS with every noise tile that has a saved picture swapped for it. */
+function rastered(css) {
+  const saved = rasters();
+  return css.replace(SVG_URL, (m, enc) => {
+    const pic = noisy(enc) && saved[keyOf(enc)];
+    return !pic ? m : DPR > 1 ? `image-set(url("${pic}") ${DPR}x)` : `url("${pic}")`;
+  });
+}
+/** Draw this page's noise tiles to pictures, keep them (only the current floor's), and use them. */
+async function rasterize(css) {
+  const want = [...css.matchAll(SVG_URL)].map((m) => m[1]).filter(noisy);
+  if (!want.length) return;
+  const old = rasters(), next = {};
+  for (const enc of want) {
+    const k = keyOf(enc);
+    if (old[k]) { next[k] = old[k]; continue; }
+    try {
+      const img = new Image();
+      img.src = "data:image/svg+xml," + enc;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = img.naturalWidth * DPR;
+      c.height = img.naturalHeight * DPR;
+      if (!c.width || c.width * c.height > 1200 * 1200) continue;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      let pic = c.toDataURL("image/webp", 0.86);
+      if (!pic.startsWith("data:image/webp")) pic = c.toDataURL("image/png");
+      next[k] = pic;
+    } catch {}
+  }
+  try { localStorage.setItem(RASTER_KEY, JSON.stringify(next)); } catch { try { localStorage.removeItem(RASTER_KEY); } catch {} return; }
+  if (css === shownCSS) document.documentElement.style.setProperty("--pattern", rastered(css));
+}
+let shownCSS = "";
+
 /** Put a floor, a background and an edge on the page (and remember them when save is set). */
 let shown = [THEME, PATTERN, EDGE];
 function remember(theme = shown[0], pattern = shown[1], edge = shown[2]) {
@@ -649,7 +693,14 @@ export function applyTheme(theme = THEME, pattern = PATTERN, edge = EDGE, { save
   r.setProperty("--hi", theme.hi);
   r.setProperty("--ok", theme.ok);
   r.setProperty("--no", theme.no);
-  r.setProperty("--pattern", layers(theme, pattern, edge));
+  shownCSS = layers(theme, pattern, edge);
+  const fast = rastered(shownCSS);
+  r.setProperty("--pattern", fast);
+  // Draw the pictures once the page is up, when nothing else is waiting.
+  if (fast.includes("feTurbulence") || fast.includes("feGaussianBlur") || fast.includes("feDisplacementMap")) {
+    const css = shownCSS;
+    (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => rasterize(css), { timeout: 4000 });
+  }
   r.setProperty("--frame", edge.pad.map((p) => p + "px").join(" "));
   r.setProperty("--frame-top", edge.pad[0] + "px");
   r.setProperty("--frame-side", edge.pad[1] + "px");
