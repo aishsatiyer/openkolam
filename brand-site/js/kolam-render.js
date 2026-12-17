@@ -175,7 +175,9 @@ export class KolamView {
         if ((med === "arisi" || med === "semman") && o.sparkle !== false) {
           el("path", { d, fill: "none", stroke: "#ffffff", "stroke-opacity": 0.5, "stroke-width": sw * 0.45, "stroke-dasharray": "0.015 0.13", "stroke-linecap": "round" }, this.lines);
         }
-        const m = el("path", { d, fill: "none", stroke: "#fff", "stroke-width": sw * 5, "stroke-linecap": "round" }, this.mask);
+        // The reveal: just wide enough for the line, its widest halo and the flour grain. Wider, and a
+        // crossing line would show a stub before the drawing reaches it.
+        const m = el("path", { d, fill: "none", stroke: "#fff", "stroke-width": sw * ({ semman: 2.3, podi: 2.6, fine: 3.6 }[med] || 1) + 0.25, "stroke-linecap": "round" }, this.mask);
         this.paths.push(m);
       });
     }
