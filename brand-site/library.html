@@ -63,19 +63,30 @@ h1{font-weight:500;font-size:var(--t-h1);line-height:1.04;margin:var(--top) 0 12
 #f-size[hidden]{display:none}
 .menu .lv{gap:4px}.menu .lv i,.dd-btn .lv i{width:6px;height:6px}
 .dd-btn .lv{gap:4px}
-.lvl{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px 0 16px;border:1px solid var(--rule);border-radius:10px;font-size:15px}
-.lvl .k,.lvl .end{color:var(--soft)}
-.lvl .end{font-size:13px}
-.lvl input{-webkit-appearance:none;appearance:none;width:150px;height:24px;margin:0;background:none;cursor:pointer}
-.lvl input::-webkit-slider-runnable-track{height:2px;background:var(--soft);border-radius:1px}
-.lvl input::-moz-range-track{height:2px;background:var(--soft);border-radius:1px}
-.lvl input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-8px;border:0;border-radius:50%;background:var(--flour)}
-.lvl input::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--flour)}
-.lvl.unset input::-webkit-slider-thumb{background:transparent;box-shadow:inset 0 0 0 2px var(--flour)}
-.lvl.unset input::-moz-range-thumb{background:transparent;box-shadow:inset 0 0 0 2px var(--flour)}
-.lvl .k,.lvl .clear{white-space:nowrap}
-@media (max-width:560px){.lvl{flex:1 1 100%;box-sizing:border-box;padding:0 14px}.lvl .k{margin-right:4px}.lvl input{flex:1;width:auto;min-width:80px}}
-.lvl .clear{border:0;background:none;padding:0;color:var(--flour);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.lvl{display:flex;align-items:center;gap:14px;min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:10px;font-size:15px;box-sizing:border-box}
+.lvl .head{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.lvl .k{color:var(--soft)}
+.lvl .v{display:inline-flex;align-items:center;min-width:3.2em}
+.lvl .v .lv{gap:4px}.lvl .v .lv i{width:6px;height:6px}
+.lvl .clear{border:0;background:none;padding:0;color:var(--soft);white-space:nowrap;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.lvl .clear:hover{color:var(--flour)}
+.lvl .rail{position:relative;flex:0 0 150px;height:28px;--p:0}
+.lvl .rail::before,.lvl .fill{content:"";position:absolute;left:9px;top:50%;height:2px;margin-top:-1px;border-radius:1px}
+.lvl .rail::before{right:9px;background:var(--rule)}
+.lvl .fill{width:calc((100% - 18px) * var(--p));background:var(--flour);transition:width .15s}
+.lvl .rail i{position:absolute;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:color-mix(in srgb,var(--flour) 38%,transparent);transition:background .15s}
+.lvl .rail i:nth-child(1){left:9px}.lvl .rail i:nth-child(2){left:calc(9px + (100% - 18px) * .25)}.lvl .rail i:nth-child(3){left:calc(9px + (100% - 18px) * .5)}.lvl .rail i:nth-child(4){left:calc(9px + (100% - 18px) * .75)}.lvl .rail i:nth-child(5){left:calc(100% - 9px)}
+.lvl[data-v="1"] .rail i:nth-child(-n+1),.lvl[data-v="2"] .rail i:nth-child(-n+2),.lvl[data-v="3"] .rail i:nth-child(-n+3),.lvl[data-v="4"] .rail i:nth-child(-n+4),.lvl[data-v="5"] .rail i:nth-child(-n+5){background:var(--flour)}
+.lvl input{position:absolute;inset:0;width:100%;height:100%;margin:0;-webkit-appearance:none;appearance:none;background:none;cursor:pointer;touch-action:pan-y}
+.lvl input::-webkit-slider-runnable-track{height:100%;background:none}
+.lvl input::-moz-range-track{background:none}
+.lvl input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:5px;border:0;border-radius:50%;background:var(--flour);box-shadow:0 0 0 4px var(--oxide),0 0 0 5px color-mix(in srgb,var(--flour) 35%,transparent);transition:transform .15s}
+.lvl input::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--flour);box-shadow:0 0 0 4px var(--oxide),0 0 0 5px color-mix(in srgb,var(--flour) 35%,transparent)}
+.lvl input:active::-webkit-slider-thumb{transform:scale(1.15)}
+.lvl.unset input::-webkit-slider-thumb{opacity:0}
+.lvl.unset input::-moz-range-thumb{opacity:0}
+.lvl.unset .rail i{background:var(--flour)}
+@media (max-width:560px){.lvl .clear{position:absolute;top:12px;right:16px}.lvl{position:relative;flex:1 1 100%;flex-direction:column;align-items:stretch;gap:2px;padding:10px 16px 8px}.lvl .rail{flex:none;height:32px}.lvl .rail i{width:7px;height:7px;margin:-3.5px 0 0 -3.5px}}
 section{margin:36px 0 8px}
 section[hidden]{display:none}
 h2{font-weight:500;font-size:var(--t-h2);line-height:1.25;margin:0 0 12px}
@@ -126,7 +137,7 @@ footer{padding:48px 0 36px;color:var(--soft)}
   <div class="filters" role="group" aria-label="Filter the library">
     <div class="dd"><button class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="f-size"><span class="k">Dot layout</span><span class="v"></span><svg class="chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="group menu" id="f-size" hidden><button class="pill on" data-v="all">All</button><button class="pill" data-v="easy">First</button><button class="pill" data-v="rows">Rows</button><button class="pill" data-v="idukku">Staggered</button><button class="pill" data-v="diamond">Diamond</button><button class="pill" data-v="circle">Circle</button><button class="pill" data-v="hex">Hexagon</button><button class="pill" data-v="cross">Cross</button><button class="pill" data-v="star">Star</button><button class="pill" data-v="ring">Ring</button><button class="pill" data-v="figure">Figure</button><button class="pill" data-v="hridaya">Hridaya</button><button class="pill" data-v="lines">Woven lines</button><button class="pill" data-v="border">Border</button><button class="pill" data-v="3">3</button><button class="pill" data-v="4">4</button><button class="pill" data-v="5">5</button><button class="pill" data-v="6">6</button><button class="pill" data-v="7">7</button><button class="pill" data-v="8">8</button><button class="pill" data-v="9">9</button></span></div>
     <div class="dd"><button class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="f-pat"><span class="k">Line style</span><span class="v"></span><svg class="chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="group menu" id="f-pat" hidden><button class="pill on" data-v="all">Any</button><button class="pill" data-v="net">Net</button><button class="pill" data-v="bands">Bands</button><button class="pill" data-v="chains">Chains</button><button class="pill" data-v="spokes">Spokes</button><button class="pill" data-v="weave">Weave</button></span></div>
-    <div class="lvl unset" id="lvl"><span class="k" id="lvl-k">Difficulty</span><span class="end">Easiest</span><input type="range" id="f-lvl" min="1" max="5" step="1" value="3" aria-labelledby="lvl-k" aria-valuetext="Any level"><span class="end">Hardest</span><button class="clear" id="lvl-clear" hidden>Any level</button></div>
+    <div class="lvl unset" id="lvl"><span class="head"><span class="k" id="lvl-k">Difficulty</span><span class="v" id="lvl-v">Any</span></span><span class="rail"><i></i><i></i><i></i><i></i><i></i><b class="fill"></b><input type="range" id="f-lvl" min="1" max="5" step="1" value="1" aria-labelledby="lvl-k" aria-valuetext="Any level"></span><button class="clear" id="lvl-clear" hidden>Any level</button></div>
     <div class="dd"><button class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="f-time"><span class="k">Time</span><span class="v"></span><svg class="chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="group menu" id="f-time" hidden><button class="pill on" data-v="all">Any</button><button class="pill" data-v="short">Under a minute</button><button class="pill" data-v="mid">1 to 3 min</button><button class="pill" data-v="long">Longer</button></span></div>
     <div class="dd"><button class="dd-btn" aria-haspopup="true" aria-expanded="false" aria-controls="f-sym"><span class="k">Symmetry</span><span class="v"></span><svg class="chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="group menu" id="f-sym" hidden><button class="pill on" data-v="all">Any</button><button class="pill" data-v="c4">Turning</button><button class="pill" data-v="d2">Mirror</button><button class="pill" data-v="c2">Half-turn</button><button class="pill" data-v="none">Free</button></span></div>
   </div>

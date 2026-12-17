@@ -118,22 +118,26 @@ for (const [id, key] of [["#f-size", "size"], ["#f-pat", "pat"], ["#f-time", "ti
 }
 document.addEventListener("click", (e) => { if (!e.target.closest(".dd")) closeMenus(); });
 
-// Difficulty: drag the dot from easiest to hardest. Untouched (a hollow dot) it means any level.
+// Difficulty: five pulli on a line, easiest to hardest. Untouched, no dot sits on it and every level
+// shows; drag or tap along it to choose one.
 {
-  const box = $("#lvl"), range = $("#f-lvl"), clear = $("#lvl-clear");
+  const box = $("#lvl"), range = $("#f-lvl"), clear = $("#lvl-clear"), rail = $(".rail", box);
   const WORDS = ["", "Level 1, easiest", "Level 2", "Level 3", "Level 4", "Level 5, hardest"];
   const set = (v) => {
     filter.lv = v ? String(v) : "all";
     box.classList.toggle("unset", !v);
+    box.dataset.v = v || "";
+    rail.style.setProperty("--p", v ? (v - 1) / 4 : 0);
+    $("#lvl-v").innerHTML = v ? levelDots(v) : "Any";
     clear.hidden = !v;
     range.setAttribute("aria-valuetext", v ? WORDS[v] : "Any level");
     page = 1;
     apply();
   };
   range.addEventListener("input", () => set(+range.value));
-  // A tap on the hollow dot where it already sits still chooses that level.
+  // A tap where the hidden dot already sits still chooses that level.
   range.addEventListener("pointerup", () => { if (box.classList.contains("unset")) set(+range.value); });
-  clear.addEventListener("click", () => { range.value = 3; set(0); });
+  clear.addEventListener("click", () => { range.value = 1; set(0); });
 }
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenus(); });
 
