@@ -31,16 +31,33 @@ const matches = (k) => {
   return ok;
 };
 
-/** Show the kolams that pass the filters, one page of them, and the page numbers. */
+// Every kolam in the order the page shows them, each with its group: [{ k, group }].
+let ordered = [];
+// Builds one card; set by build() once the library has loaded.
+let card = null, drawn = null;
+
+/** Show the kolams that pass the filters, one page of them, and the page numbers. Only the
+ *  page on show is built: a few dozen cards, not the whole library. */
 function apply() {
-  const cards = $$(".grid a"), hits = cards.filter((a) => matches(list[+a.dataset.i]));
+  const hits = ordered.filter((o) => matches(o.k));
   const pages = Math.max(1, Math.ceil(hits.length / PER));
   page = Math.min(Math.max(1, page), pages);
-  const from = (page - 1) * PER, on = new Set(hits.slice(from, from + PER));
-  for (const a of cards) a.hidden = !on.has(a);
-  for (const s of $$("#groups section")) s.hidden = !$$("a:not([hidden])", s).length;
+  const from = (page - 1) * PER, on = hits.slice(from, from + PER);
+  const host = $("#groups");
+  for (const a of $$("#groups a")) { drawn?.unobserve(a); a._view?.stop(); }
+  host.textContent = "";
+  let sec = null;
+  for (const o of on) {
+    if (!sec || sec.dataset.group !== o.group.title) {
+      sec = document.createElement("section");
+      sec.dataset.group = o.group.title;
+      sec.innerHTML = `<h2>${o.group.title}<span>${o.group.all}${o.group.items.length}</span></h2><div class="grid"></div>`;
+      host.append(sec);
+    }
+    $(".grid", sec).append(card(o.k));
+  }
   const of = hits.length === list.length ? `${list.length} kolams` : `${hits.length} of ${list.length}`;
-  $("#shown").textContent = pages > 1 ? `${from + 1}–${from + on.size} of ${hits.length === list.length ? list.length + " kolams" : hits.length + " found"}` : of;
+  $("#shown").textContent = pages > 1 ? `${from + 1}–${from + on.length} of ${hits.length === list.length ? list.length + " kolams" : hits.length + " found"}` : of;
   drawPages(pages);
   const url = new URL(location.href);
   if (page > 1) url.searchParams.set("page", page); else url.searchParams.delete("page");
@@ -114,7 +131,6 @@ function build(data) {
     for (const a of $$("[data-i]")) if (a._view) { a._view.opts.ornament = decorate; a._view.opts.pad = padFor(list[+a.dataset.i]); a._view.setModel(a._view.model); }
   });
 
-  const host = $("#groups");
   // The easiest first: every one-line kolam on up to six dots. Then the square grids.
   const groups = [["First kolams", list.filter((k) => k.easy), "all "]];
   const rowsOf = (n) => { const r = (n - 1) / 2; return Array.from({ length: n }, (_, j) => 2 * (r - Math.abs(j - r)) + 1).join("·"); };
@@ -125,32 +141,28 @@ function build(data) {
   for (const [kind, title] of [["circle", "Circles"], ["hex", "Hexagons"], ["cross", "Crosses"], ["star", "Stars"], ["ring", "Rings"]]) groups.push([title, list.filter((k) => isRows(k, kind)), ""]);
   for (const n of [...new Set(list.filter((k) => k.shape === "diamond").map((k) => k.n))]) groups.push([rowsOf(n), list.filter((k) => k.shape === "diamond" && k.n === n), n <= 5 ? "all " : "four-fold, all "]);
   for (const n of [...new Set(list.filter((k) => !k.easy && !k.shape).map((k) => k.n))]) groups.push([`${n} × ${n}`, list.filter((k) => !k.easy && !k.shape && k.n === n), n === 3 ? "all " : ""]);
-  for (const [title, items, all] of groups) {
-    const sec = document.createElement("section");
-    sec.innerHTML = `<h2>${title}<span>${all}${items.length}</span></h2><div class="grid"></div>`;
-    const grid = $(".grid", sec);
-    for (const k of items) {
+  drawn = drawIO;
+  ordered = groups.flatMap(([title, items, all]) => { const group = { title, items, all }; return items.map((k) => ({ k, group })); });
+  card = (k) => {
       const a = document.createElement("a");
       a.href = `index.html#k-${k.id}`;
       a.dataset.i = list.indexOf(k);
       a.setAttribute("aria-label", `Nº ${k.id}, ${rowsName(k.shape) ? "dots in rows of " + rowsName(k.shape) : outlineName(k.shape) ? "dots in a " + outlineName(k.shape) + (k.loops ? ", " + k.loops + " loops" : "") : k.shape ? "diamond of " + k.n + " rows" : `${k.w ?? k.n} by ${k.h ?? k.n} dots`}, ${k.p ? "drawn from " + MOTIFS[k.p].name.toLowerCase() + ", " : ""}level ${k.lv} of 5, about ${duration(k.t).replace(" s", " seconds").replace(" min", " minutes")} to draw, ${SYM[symKind(k.sym)]}. Open in the studio.`);
       a.innerHTML = `<div class="art"></div><div class="cap"><b>Nº ${pad3(k.id)}</b><span class="meta">${levelDots(k.lv)}<span>${rowsName(k.shape) ? rowsName(k.shape).split(" ")[0] + " · " : ""}${duration(k.t)}</span></span></div>`;
       a.addEventListener("mouseenter", () => a._view?.play(Math.min(3.2, 0.9 + k.n * 0.25)));
-      grid.append(a);
       drawIO.observe(a);
-    }
-    sec.dataset.group = title;
-    host.append(sec);
-  }
+      return a;
+  };
   apply();
   // Open where the visitor's level begins: a few kolams drawn, the diamonds; many, the big grids.
   const at = { some: "1·3·5·3·1", many: "7 × 7" }[getLevel()];
-  const sec = at && !location.hash && !location.search.includes("page=") && host.querySelector(`[data-group="${at}"]`);
-  if (sec) {
+  const first = at && !location.hash && !location.search.includes("page=") ? ordered.filter((o) => matches(o.k)).findIndex((o) => o.group.title === at) : -1;
+  if (first >= 0) {
     // Turn to the page where that group starts, then bring it into view.
-    page = Math.floor($$(".grid a").indexOf($("a", sec)) / PER) + 1;
+    page = Math.floor(first / PER) + 1;
     apply();
-    scrollTo({ top: sec.getBoundingClientRect().top + scrollY - 110 });
+    const sec = $(`#groups [data-group="${at}"]`);
+    if (sec) scrollTo({ top: sec.getBoundingClientRect().top + scrollY - 110 });
   }
 }
 

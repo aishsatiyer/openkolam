@@ -299,6 +299,10 @@ export class KolamView {
       p.setAttribute("stroke-dashoffset", lens[i]);
     });
     this.tip.setAttribute("opacity", "1");
+    // The flour texture is a noise filter over the whole line; redrawn every frame it makes the
+    // animation stutter on big kolams. Draw plain while the line runs, texture it once it stops.
+    this.unfiltered = [this.lines, ...this.lines.querySelectorAll("[filter]")].filter((e) => e.hasAttribute("filter")).map((e) => [e, e.getAttribute("filter")]);
+    for (const [e] of this.unfiltered) e.removeAttribute("filter");
     this.ornG.style.transition = this.fillG.style.transition = "none";
     this.ornG.style.opacity = this.fillG.style.opacity = "0";
     const t0 = performance.now();
@@ -316,6 +320,8 @@ export class KolamView {
 
   stop() {
     cancelAnimationFrame(this.raf);
+    for (const [e, f] of this.unfiltered || []) e.setAttribute("filter", f);
+    this.unfiltered = null;
     this.ornG.style.transition = this.fillG.style.transition = "opacity .7s ease";
     this.ornG.style.opacity = this.fillG.style.opacity = "1";
     this.raf = 0;
