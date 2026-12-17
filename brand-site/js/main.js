@@ -1,4 +1,5 @@
 import { generate, symKind } from "./kolam-engine.js";
+import { fromMotif, MOTIFS } from "./kolam-motifs.js";
 import { KolamView } from "./kolam-render.js";
 import { loadLibrary, modelFor, pad3 } from "./lib-data.js";
 import { measure, levelDots, duration } from "./difficulty.js";
@@ -43,7 +44,76 @@ function draw(seed = randomSeed()) {
   $("#label").textContent = "";
   sync();
   if (location.hash) history.replaceState(null, "", location.pathname);
+  refreshVariations();
 }
+// ---- Variations: the same dots, filled other ways --------------------------------------
+// Each is one line on exactly these dots, made a different way: another symmetry, or drawn
+// from a pattern. Its label says what changed, so trying them shows what each choice does.
+const SYM_WORD = { c4: "Turning", d4: "Turning, mirrored", d2: "Mirror", c2: "Half-turn", none: "Free" };
+const VAR_WAYS = [
+  ...["c4", "d2", "c2", "none"].map((s) => ({ sym: s })),
+  ...["bands-square", "bands-round", "chains", "weave", "spokes", "chains-diagonal"].map((m) => ({ motif: m })),
+];
+const varsBox = $("#vars"), varsBtn = $("#vars-btn");
+let varsRun = 0;
+const bitsOf = (st) => Array.from(st).join("");
+async function fillVariations() {
+  const run = ++varsRun, base = view.model, grid = base.grid;
+  for (const t of varsBox.querySelectorAll(".art")) t._view?.stop();
+  varsBox.replaceChildren();
+  const seen = new Set([bitsOf(base.state)]);
+  const pick = (m, label) => {
+    const b = document.createElement("button");
+    b.innerHTML = `<span class="art"></span><span>${label}</span>`;
+    b.setAttribute("aria-label", `${label}: show this kolam`);
+    varsBox.append(b);
+    const mini = new KolamView(b.firstChild, { ...KOLAM, ornament: false, texture: false, stroke: 0.16, dotR: 0.17, pad: 0.7, label });
+    mini.setModel(m);
+    b.firstChild._view = mini;
+    b.addEventListener("click", () => {
+      for (const x of varsBox.children) x.removeAttribute("aria-current");
+      b.setAttribute("aria-current", "true");
+      state.sym = symKind(m.symmetry);
+      view.setModel({ grid, state: m.state.slice(), symmetry: m.symmetry });
+      view.play();
+      $("#label").textContent = label;
+      sync();
+      if (location.hash) history.replaceState(null, "", location.pathname);
+    });
+  };
+  for (const way of VAR_WAYS) {
+    // One at a time, so the page stays responsive on big grids.
+    await new Promise((r) => setTimeout(r, 0));
+    if (run !== varsRun) return;
+    const seed = 1 + Math.floor(Math.random() * 99999);
+    let m, label;
+    if (way.motif) {
+      const r = fromMotif(grid, { motif: way.motif, k: 2, symmetry: "c4", seed });
+      if (r.count !== 1) continue;
+      m = { grid, state: r.state, symmetry: r.symmetry };
+      label = MOTIFS[way.motif].name;
+    } else {
+      m = generate({ grid, symmetry: way.sym, seed });
+      if (m.symmetry !== way.sym || countOf(m) !== 1) continue; // the dots do not allow it
+      label = SYM_WORD[way.sym];
+    }
+    const key = bitsOf(m.state);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    pick(m, label);
+  }
+  if (run === varsRun && !varsBox.children.length) varsBox.innerHTML = `<p style="margin:0;color:var(--soft);font-size:14px">These dots have no other one-line kolam.</p>`;
+}
+const countOf = (m) => m.count ?? 1;
+function toggleVariations(open = varsBox.hidden) {
+  varsBox.hidden = !open;
+  varsBtn.setAttribute("aria-expanded", String(open));
+  if (open) fillVariations(); else varsRun++;
+}
+varsBtn.addEventListener("click", () => toggleVariations());
+// A new kolam (not one picked from the row) brings a new row.
+const refreshVariations = () => { if (!varsBox.hidden) fillVariations(); };
+
 function toggleDecor() {
   view.opts.ornament = !view.opts.ornament;
   $("#decor").setAttribute("aria-pressed", String(view.opts.ornament));
@@ -59,6 +129,7 @@ function showLib(k, list) {
   $("#label").innerHTML = easy ? `Nº ${pad3(k.id)} · <a href="learn.html#k-${k.id}">Learn to draw it</a>` : `Nº ${pad3(k.id)}`;
   sync();
   if (location.hash) history.replaceState(null, "", location.pathname);
+  refreshVariations();
 }
 function newKolam() {
   if (!easy) return draw();

@@ -115,6 +115,25 @@ for (const s of ["s-3-3-d2-100-rows-2-3-2", "s-5-5-c4-1f-diamond", "s-4-4-none-a
 for (const k of lib) if (k.shape) ok(hash.exec(`s-${k.w}-${k.h}-${k.sym}-${k.g}-${k.shape}`)?.[5] === k.shape, `Nº ${k.id}: a studio link loses the shape ${k.shape}`);
 ok(fs.readFileSync(new URL("../brand-site/js/lib-data.js", import.meta.url), "utf8").includes(hash.source.replace(/\\\//g, "/")), "lib-data.js hash pattern matches this check");
 
+// 9. Every page preloads exactly the scripts it imports (so none is found late, none fetched for nothing).
+{
+  const site = new URL("../brand-site/", import.meta.url);
+  const read = (f) => fs.readFileSync(new URL(f, site), "utf8");
+  const deps = (f, seen = new Set()) => {
+    if (seen.has(f)) return seen;
+    seen.add(f);
+    for (const m of read(f).matchAll(/from "\.\/([a-z-]+\.js)"/g)) deps("js/" + m[1], seen);
+    return seen;
+  };
+  for (const h of fs.readdirSync(site).filter((f) => f.endsWith(".html"))) {
+    const s = read(h);
+    const need = new Set();
+    for (const m of [...s.matchAll(/<script type="module" src="(js\/[a-z-]+\.js)"/g), ...s.matchAll(/from "\.\/(js\/[a-z-]+\.js)"/g)]) for (const d of deps(m[1])) need.add(d);
+    const have = new Set([...s.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((m) => m[1]));
+    ok(need.size === have.size && [...need].every((f) => have.has(f)), `${h} preloads [${[...have]}] but imports [${[...need]}]`);
+  }
+}
+
 console.table(tally);
 console.log(`${lib.length} library kolams checked.`, fail ? `${fail} failures` : "All checks passed.");
 process.exit(fail ? 1 : 0);

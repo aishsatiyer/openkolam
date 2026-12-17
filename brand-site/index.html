@@ -4,14 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OpenKolam</title>
-<meta name="claude:search" content="OpenKolam, a free kolam studio. A white single-line kolam drawn in rice flour on a red oxide floor. Tap between dots to change the line, pick the size and symmetry, add petals and a centre flower if you like, learn to draw the kolam step by step, read its maths, or browse the library of 185 kolams.">
+<meta name="claude:search" content="OpenKolam, a free kolam studio. A white single-line kolam drawn in rice flour on a red oxide floor. Tap between dots to change the line, pick the size and symmetry, add petals and a centre flower if you like, learn to draw the kolam step by step, read its maths, or browse the library of over 950 kolams.">
 <meta name="theme-color" content="#8a3220">
+<!-- A first visit begins in the library, where the kinds of kolam are laid out to choose from.
+     A link to a kolam (#k-…, #s-…) still opens here. theme.js marks every visit. -->
+<script>try{if(!location.hash&&!localStorage.getItem("openkolam-seen"))location.replace("library.html")}catch(e){}</script>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="img/icon-48.png" type="image/png" sizes="48x48">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/HindMadurai-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/kolam-engine.js">
+<link rel="modulepreload" href="js/kolam-motifs.js">
+<link rel="modulepreload" href="js/kolam-render.js">
+<link rel="modulepreload" href="js/lib-data.js">
+<link rel="modulepreload" href="js/difficulty.js">
+<link rel="modulepreload" href="js/kolam-walk.js">
+<link rel="modulepreload" href="js/theme.js">
+<link rel="modulepreload" href="js/wordmark.js">
 <link rel="stylesheet" href="styles.css">
 <style>
 html,body{height:100%}
@@ -57,6 +69,15 @@ main{position:relative;display:flex;flex-direction:column;min-height:0;padding:4
 #status{color:var(--flour)}
 #status.split{color:var(--hi)}
 #label{color:var(--soft)}
+.caption button{background:none;border:0;padding:0;font:inherit;color:var(--soft);cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
+.caption button:hover,.caption button[aria-expanded=true]{color:var(--flour)}
+/* Variations: other kolams on the same dots, in a row under the caption. */
+#vars{display:flex;gap:14px;justify-content:safe center;overflow-x:auto;padding:0 4px 14px;scrollbar-width:thin}
+#vars[hidden]{display:none}
+#vars button{flex:none;display:grid;justify-items:center;gap:2px;width:92px;background:none;border:0;padding:0;font:inherit;font-size:13px;color:var(--soft);cursor:pointer}
+#vars button:hover,#vars button[aria-current=true]{color:var(--flour)}
+#vars .art{width:92px;height:92px;display:flex;opacity:.82;transition:opacity .15s}
+#vars button:hover .art,#vars button[aria-current=true] .art{opacity:1}
 </style>
 </head>
 <body>
@@ -76,7 +97,7 @@ main{position:relative;display:flex;flex-direction:column;min-height:0;padding:4
   </nav>
 </header>
 
-<main><div id="kolam"></div><p class="caption"><span id="status" aria-live="polite"></span><span id="level"></span><span id="label"></span><a href="learn.html" data-nav="learn">Learn it</a><a href="maths.html" data-nav="maths">Its maths</a><a href="use.html" data-nav="use">Print or embed</a></p></main>
+<main><div id="kolam"></div><p class="caption"><span id="status" aria-live="polite"></span><span id="level"></span><span id="label"></span><button id="vars-btn" aria-expanded="false" aria-controls="vars">Variations</button><a href="learn.html" data-nav="learn">Learn it</a><a href="maths.html" data-nav="maths">Its maths</a><a href="use.html" data-nav="use">Print or embed</a></p><div id="vars" hidden aria-label="Variations: other kolams on the same dots"></div></main>
 <dialog class="ask" id="ask" aria-labelledby="ask-q">
   <form method="dialog">
     <p class="q" id="ask-q">Have you drawn a kolam before?</p>

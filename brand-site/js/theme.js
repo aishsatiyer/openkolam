@@ -602,6 +602,8 @@ export function getLevel() { try { return localStorage.getItem(LEVEL_KEY); } cat
 export function setLevel(l) { try { localStorage.setItem(LEVEL_KEY, l); } catch {} }
 
 // ---- The saved choice ------------------------------------------------------------
+// The studio sends a first visit to the library; any page seen marks the visit.
+try { localStorage.setItem("openkolam-seen", "1"); } catch {}
 const KEY = "openkolam-theme";
 function saved() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
