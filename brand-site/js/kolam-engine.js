@@ -904,10 +904,11 @@ export function shapeLayout(shape) {
  * A w × h grid of dots. With { shape: "diamond" } (w = h, odd) only the dots within
  * |i − c| + |j − c| ≤ c are set: the traditional rows 1·3·5·3·1. With a row pattern
  * (see rowLayout) only those dots are set. A gap next to a missing dot acts like the
- * border: the line turns back there.
+ * border: the line turns back there. With { cells, shape: "custom" }, any dots at all.
  */
-export function createGrid(w, h = w, { shape } = {}) {
-  const L = rowLayout(shape) || shapeLayout(shape);
+export function createGrid(w, h = w, { shape, cells } = {}) {
+  // cells: any set of dots [i, j] in a w × h box (the playground). Give a shape name with it.
+  const L = cells ? { w, h, cells } : rowLayout(shape) || shapeLayout(shape);
   if (L) { w = L.w; h = L.h; }
   const W = 2 * w, H = 2 * h, c = (w - 1) / 2;
   const present = new Uint8Array(w * h);
