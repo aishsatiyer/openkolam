@@ -35,7 +35,7 @@ function sheet(kind) {
     <p class="say">${(S.kolam.model.grid.padi ? SAY_PADI : SAY)[kind]}</p>
     <div class="k${n === 4 ? " four" : n === STEPS ? " steps" : ""}">${"<div></div>".repeat(n)}</div>`;
   [...s.querySelectorAll(".k > div")].forEach((host, i) => {
-    const v = new KolamView(host, { line: INK, dot: INK, gap: INK, colorLoops: false, texture: false, ornament: false, medium: "marker", sparkle: false, showLines: kind !== "dots", stroke: kind === "steps" ? 0.2 : 0.16, dotR: kind === "dots" ? 0.15 : 0.13, pad: 0.6, label: kind === "dots" ? "Dots to draw on" : kind === "steps" ? `Step ${i + 1} of ${STEPS}` : "The answer" });
+    const v = new KolamView(host, { line: INK, dot: INK, gap: INK, colorLoops: false, kaavi: false, texture: false, ornament: false, medium: "marker", sparkle: false, showLines: kind !== "dots", stroke: kind === "steps" ? 0.2 : 0.16, dotR: kind === "dots" ? 0.15 : 0.13, pad: 0.6, label: kind === "dots" ? "Dots to draw on" : kind === "steps" ? `Step ${i + 1} of ${STEPS}` : "The answer" });
     // A padi kolam keeps its guide dots hidden on screen; the practice sheet needs them.
     const m = S.kolam.model;
     v.setModel(m.grid.padi ? { ...m, grid: { ...m.grid, hideDots: false } } : m);

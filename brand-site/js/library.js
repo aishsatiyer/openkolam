@@ -4,7 +4,7 @@ import { loadLibrary, modelFor, pad3, rowsName, outlineName } from "./lib-data.j
 import { KOLAM, mountWordmark, getLevel } from "./theme.js";
 import { levelDots, duration } from "./difficulty.js";
 import { MOTIFS } from "./kolam-motifs.js";
-import { PADI } from "./kolam-padi.js";
+import { PADI, padiCentre } from "./kolam-padi.js";
 import { nextLesson, learned } from "./lessons.js";
 
 // New to kolam: the library points to the first lesson; part way through, to the next one.
@@ -194,7 +194,7 @@ function build(data) {
       a.href = `index.html#k-${k.id}`;
       a.dataset.i = list.indexOf(k);
       a.setAttribute("aria-label", `Nº ${k.id}, ${rowsName(k.shape) ? "dots in rows of " + rowsName(k.shape) : outlineName(k.shape) ? "dots in a " + outlineName(k.shape) + (k.loops ? ", " + k.loops + " loops" : "") : k.shape ? "diamond of " + k.n + " rows" : `${k.w ?? k.n} by ${k.h ?? k.n} dots`}, ${k.p ? "drawn from " + MOTIFS[k.p].name.toLowerCase() + ", " : ""}level ${k.lv} of 5, about ${duration(k.t).replace(" s", " seconds").replace(" min", " minutes")} to draw, ${SYM[symKind(k.sym)]}. Open in the studio.`);
-      a.innerHTML = `<div class="art"></div><div class="cap"><b>Nº ${pad3(k.id)}</b><span class="meta">${levelDots(k.lv)}<span>${rowsName(k.shape) ? rowsName(k.shape).split(" ")[0] + " · " : ""}${duration(k.t)}</span></span></div>${isRows(k, "padi") ? `<div class="what">${PADI[k.shape.split("-")[1]].name}</div>` : isRows(k, "figure") ? `<div class="what">${FIGURES[k.shape.slice(7)].name}</div>` : k.set && k.loops > 1 ? `<div class="what">${k.loops} lines</div>` : isRows(k, "hridaya") ? `<div class="what">${k.shape.split("-")[2]} arms</div>` : ""}`;
+      a.innerHTML = `<div class="art"></div><div class="cap"><b>Nº ${pad3(k.id)}</b><span class="meta">${levelDots(k.lv)}<span>${rowsName(k.shape) ? rowsName(k.shape).split(" ")[0] + " · " : ""}${duration(k.t)}</span></span></div>${isRows(k, "padi") ? `<div class="what">${PADI[k.shape.split("-")[1]].name}${padiCentre(k.shape) ? ", " + padiCentre(k.shape) + " centre" : ""}</div>` : isRows(k, "figure") ? `<div class="what">${FIGURES[k.shape.slice(7)].name}</div>` : k.set && k.loops > 1 ? `<div class="what">${k.loops} lines</div>` : isRows(k, "hridaya") ? `<div class="what">${k.shape.split("-")[2]} arms</div>` : ""}`;
       a.addEventListener("mouseenter", () => a._view?.play(Math.min(3.2, 0.9 + k.n * 0.25)));
       drawIO.observe(a);
       return a;

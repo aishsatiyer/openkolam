@@ -130,6 +130,8 @@ export class KolamView {
     this.ornG.replaceChildren();
     this.fillG.replaceChildren();
     if (o.rangoli || o.medium === "rangoli") this.drawRangoli();
+    // Kaavi: the red earth a padi kolam is filled with, under the flour lines.
+    if (grid.kaavi && o.kaavi !== false) for (const d of grid.kaavi) el("path", { d, fill: o.kaavi || "#5a1a0f", "fill-opacity": 0.85 }, this.fillG);
 
     // The medium the kolam is drawn in: arisi podi (coarse rice flour, the default), fine podi,
     // maavu (wet rice batter), chalk, marker, semman (white edged in red ochre) or colour podi.
