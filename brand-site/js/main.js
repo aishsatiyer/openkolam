@@ -220,16 +220,18 @@ const palHead = document.createElement("p");
 palHead.className = "menuhead";
 palHead.textContent = "Rangoli colours";
 styleMenu.append(palHead);
-for (const p of PALETTES) {
+for (const p of PALETTES.filter((x) => x.id !== "mine" || PALETTE === "mine")) {
   const b = document.createElement("button");
   b.setAttribute("role", "menuitemradio");
   b.dataset.pal = p.id;
   b.textContent = p.name;
   styleMenu.append(b);
 }
+// Colouring by hand, space by space, is done in the playground.
 const makeOwn = document.createElement("a");
-makeOwn.href = "themes.html#rangoli";
-makeOwn.textContent = "Make your own colours";
+makeOwn.href = "playground.html";
+makeOwn.dataset.nav = "play";
+makeOwn.textContent = "Colour it yourself";
 styleMenu.append(makeOwn);
 let palNow = PALETTE;
 const syncStyle = () => {

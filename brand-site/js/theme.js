@@ -789,6 +789,7 @@ export function setKolamLinks(hash) {
   for (const a of document.querySelectorAll("[data-nav=learn]")) a.href = "learn.html" + hash;
   for (const a of document.querySelectorAll("[data-nav=maths]")) a.href = "maths.html" + hash;
   for (const a of document.querySelectorAll("[data-nav=use]")) a.href = "use.html" + hash;
+  for (const a of document.querySelectorAll("[data-nav=play]")) a.href = "playground.html" + hash;
 }
 
 // ---- The floor switch, next to Menu ---------------------------------------------------

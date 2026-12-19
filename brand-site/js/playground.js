@@ -1,12 +1,18 @@
-// The playground: an open floor in the visitor's theme. Put the pulli down, then drag the line round
-// them with a finger (or tie dots together, for those who know the trick). Help is off until
-// switched on: mistakes in red, the right path, spacing and symmetry guides, a colour per line.
+// The playground: Paint, for kolam. An open floor in the visitor's theme. Put the pulli down, then
+// make the line with the tools, the way you want:
+//   Pen      draw round the dots; the line snaps into a clean kolam line wherever your hand goes.
+//   Loops    tap a dot for its own loop; drag from a dot to the next to cross between them (or not).
+//   Fill     tap a closed space to fill it with colour powder.
+//   Rub out  drag over the line, a loop or a colour to take it away.
+// Help is off until switched on: mistakes in red, the right path, spacing and symmetry guides.
 //
 // Units: neighbouring dots are 2 apart and the middle of the floor is (0, 0), so a dot on the grid
-// sits at (2u, 2v). The engine's grid (see createGrid with cells) is built from the dots as they are.
-import { createGrid, emptyState, trace, computeOrbits, flipOrbit, pathD } from "./kolam-engine.js";
-import { FLOUR, HI, LOOPS, THEME, MEDIUM, paletteColours, mountWordmark } from "./theme.js";
-import { powderFilter, rangoliFill, RANGOLI_PALETTES } from "./powder.js";
+// sits at (2u, 2v). The engine's grid (createGrid with cells) is built from the dots as they are.
+// Each gap between two dots either crosses (0) or keeps the two loops apart (1): sikku, always.
+import { createGrid, emptyState, trace, computeOrbits, pathD } from "./kolam-engine.js";
+import { FLOUR, HI, LOOPS, THEME, MEDIUM, mountWordmark } from "./theme.js";
+import { powderFilter } from "./powder.js";
+import { kolamFromHash } from "./lib-data.js";
 
 mountWordmark();
 const $ = (s, r = document) => r.querySelector(s);
@@ -24,7 +30,9 @@ const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const RED = THEME.no || "#ff8a78";
 const snapPt = (p) => ({ x: 2 * Math.round(p.x / 2), y: 2 * Math.round(p.y / 2) });
+const pkey = (p) => p.x + "," + p.y;
 const STROKE = 0.2;
+const REACH = 0.95; // how far either side of the pen the snapped line shows
 
 // ---- The floor ------------------------------------------------------------------------
 const board = $("#board");
@@ -55,17 +63,21 @@ const defs = svgEl("defs", {}, board);
   svgEl("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: "0.08", xChannelSelector: "R", yChannelSelector: "G", result: "d" }, chalk);
   svgEl("feComposite", { in: "d", in2: "a", operator: "in" }, chalk);
   powderFilter(svgEl, defs, "powder");
-  // Colour podi: rangoli colours running along the line, across the floor.
+  // Colour podi: rangoli colours running along the line.
   const rainbow = svgEl("linearGradient", { id: "colour", gradientUnits: "userSpaceOnUse", x1: -12, y1: 12, x2: 12, y2: -12 }, defs);
   [["0", "#e8336f"], [".3", "#f2a516"], [".55", "#2fa35c"], [".8", "#2f6fd6"], ["1", "#9b3fd0"]].forEach(([offset, c]) => svgEl("stop", { offset, "stop-color": c }, rainbow));
 }
+// Where the line has been drawn: the clean kolam shows only inside this.
+const seen = svgEl("mask", { id: "seen", maskUnits: "userSpaceOnUse", x: -500, y: -500, width: 1000, height: 1000 }, defs);
 const L = {};
 for (const k of ["fill", "guide", "path", "kolam", "ties", "ink", "marks", "dots"]) L[k] = svgEl("g", { class: k }, board);
+L.kolam.setAttribute("mask", "url(#seen)");
 let U = { x: 4, y: 4 }; // how many steps from the middle fit each way
+let span = 0; // a kolam opened from the library may need more room than the usual floor
 function layout() {
   const r = board.getBoundingClientRect();
   if (!r.width || !r.height) return;
-  const step = clamp(Math.min(r.width, r.height) / 9, 36, 60), k = step / 2, w = r.width / k, h = r.height / k;
+  const step = clamp(Math.min(r.width, r.height) / Math.max(9, span + 3), 18, 60), k = step / 2, w = r.width / k, h = r.height / k;
   board.setAttribute("viewBox", `${-w / 2} ${-h / 2} ${w} ${h}`);
   U = { x: Math.floor((w / 2 - 1) / 2), y: Math.floor((h / 2 - 1) / 2) };
 }
@@ -74,59 +86,92 @@ layout();
 const onFloor = (p) => Math.abs(p.x) <= 2 * U.x + 1 && Math.abs(p.y) <= 2 * U.y + 1;
 const toBoard = (e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(board.getScreenCTM().inverse()); return { x: p.x, y: p.y }; };
 
+// ---- Colours for the fill -----------------------------------------------------------------
+// Rangoli powders, the way they sit in bowls at the market; and any the visitor adds.
+const POWDERS = [
+  ["#c8102e", "Kumkum red"], ["#e0457b", "Rose"], ["#f28c28", "Marigold"], ["#f6c026", "Turmeric"],
+  ["#8cc63f", "Parrot green"], ["#2f8f46", "Leaf"], ["#0f8b8d", "Peacock"], ["#2c3e9e", "Indigo"],
+  ["#7b3fa0", "Violet"], ["#f7f1e6", "Rice white"], ["#7a4a2a", "Earth"], ["#1f1a17", "Charcoal"],
+];
+
 // ---- State --------------------------------------------------------------------------
 const SAVE = "openkolam-playground";
 const saved = (() => { try { return JSON.parse(localStorage.getItem(SAVE)) || {}; } catch { return {}; } })();
 const S = {
-  tool: "pulli", dots: [], ink: [], grid: null, state: null, off: { x: 0, y: 0 }, key: "", sym: null, undo: [],
+  tool: "pulli", dots: [],
+  ink: [],            // pen strokes, in floor units
+  whole: new Set(),   // dots given their whole loop with the Loops tool
+  flips: new Map(),   // gaps set by hand with the Loops tool: "x,y" of the gap -> 0 cross, 1 apart
+  fills: [],          // colour powder: { x, y, c } a point inside a space and its colour
+  grid: null, off: { x: 0, y: 0 }, key: "", sym: null, undo: [],
   snap: saved.snap ?? true, mirror: saved.mirror || "none", mirrorTies: !!saved.mirrorTies,
   help: { mistakes: false, path: false, spacing: false, symmetry: false, colours: false, join: false, ...(saved.help || {}) },
+  colour: saved.colour || POWDERS[2][0], mine: Array.isArray(saved.mine) ? saved.mine.filter((c) => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 12) : [],
 };
-const keep = () => { try { localStorage.setItem(SAVE, JSON.stringify({ snap: S.snap, mirror: S.mirror, mirrorTies: S.mirrorTies, help: S.help })); } catch {} };
-const remember = () => { S.undo.push({ dots: S.dots.map((d) => ({ x: d.x, y: d.y })), ink: S.ink.map((s) => s.map((p) => ({ ...p }))), state: S.state?.slice(), key: S.key }); if (S.undo.length > 80) S.undo.shift(); };
+const keep = () => { try { localStorage.setItem(SAVE, JSON.stringify({ snap: S.snap, mirror: S.mirror, mirrorTies: S.mirrorTies, help: S.help, colour: S.colour, mine: S.mine })); } catch {} };
+const snapshot = () => ({ dots: S.dots.map((d) => ({ x: d.x, y: d.y })), ink: S.ink.map((s) => s.map((p) => ({ ...p }))), whole: [...S.whole], flips: [...S.flips], fills: S.fills.map((f) => ({ ...f })) });
+const remember = () => { S.undo.push(snapshot()); if (S.undo.length > 100) S.undo.shift(); };
+const restore = (u) => { S.dots = u.dots; S.ink = u.ink; S.whole = new Set(u.whole); S.flips = new Map(u.flips); S.fills = u.fills; ensureGrid(); };
 
 // ---- The grid under the dots ------------------------------------------------------------
-const keyOf = () => S.dots.map((d) => { const p = snapPt(d); return p.x + "," + p.y; }).sort().join(";");
+const keyOf = () => S.dots.map((d) => pkey(snapPt(d))).sort().join(";");
 function ensureGrid() {
   const key = keyOf();
   if (key === S.key && (S.grid || !S.dots.length)) return;
   S.key = key;
-  if (!S.dots.length) { S.grid = null; S.state = null; S.sym = null; return; }
+  if (!S.dots.length) { S.grid = null; S.sym = null; return; }
   const cells = [...new Set(key.split(";"))].map((k) => k.split(",").map((v) => +v / 2));
   const u0 = Math.min(...cells.map((c) => c[0])), v0 = Math.min(...cells.map((c) => c[1]));
   const w = Math.max(...cells.map((c) => c[0])) - u0 + 1, h = Math.max(...cells.map((c) => c[1])) - v0 + 1;
   S.grid = createGrid(w, h, { shape: "custom", cells: cells.map(([u, v]) => [u - u0, v - v0]) });
   S.off = { x: 2 * u0 - 1, y: 2 * v0 - 1 };
-  S.state = emptyState(S.grid);
   S.sym = null;
   for (const k of ["d2", "c4", "c2"]) { const o = computeOrbits(S.grid, k); if (o.symmetry !== "none") { S.sym = o; break; } }
 }
+const gapPos = (e) => ({ x: e.x + S.off.x, y: e.y + S.off.y });
 const gapEnds = (e) => {
-  const x = e.x + S.off.x, y = e.y + S.off.y;
+  const { x, y } = gapPos(e);
   return e.dir === "v" ? [{ x: x - 1, y }, { x: x + 1, y }] : [{ x, y: y - 1 }, { x, y: y + 1 }];
 };
 function gapBetween(a, b) {
-  if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) !== 2) return -1;
-  return S.grid.keyIndex.get((a.x + b.x) / 2 - S.off.x + "," + ((a.y + b.y) / 2 - S.off.y)) ?? -1;
+  if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) !== 2) return null;
+  const i = S.grid.keyIndex.get((a.x + b.x) / 2 - S.off.x + "," + ((a.y + b.y) / 2 - S.off.y));
+  return i == null ? null : S.grid.internal.find((e) => e.index === i) || null;
 }
-const count = (st) => trace(S.grid, st, { points: false }).count;
-/** The line the ink makes: a gap is crossed if the ink passes between its two dots, else the line turns there. */
-function read() {
-  const st = emptyState(S.grid);
-  const segs = S.ink.flatMap((s) => s.slice(1).map((q, i) => [s[i], q]));
+/** Does the pen pass between these two dots? Only if it goes over from one dot's side to the
+ *  other's, through the middle of the gap. A curl round one dot comes close to its neighbour (in a
+ *  clean kolam it touches the middle of the gap) and turns back on its own side: that is no crossing. */
+function inkCrosses(e) {
+  const [a, b] = gapEnds(e), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, ux = (b.x - a.x) / 2, uy = (b.y - a.y) / 2;
+  const f = (p) => (p.x - m.x) * ux + (p.y - m.y) * uy; // -1 at the first dot, +1 at the second
+  for (const s of S.ink) {
+    let side = 0, near = false;
+    for (let i = 0; i < s.length; i++) {
+      const p = s[i];
+      if (dist(p, m) > 1.5) { side = 0; near = false; continue; }
+      if (i) {
+        const q = s[i - 1], fp = f(p), fq = f(q);
+        if (fq !== fp && fp * fq <= 0) { const t = fq / (fq - fp); if (dist({ x: q.x + (p.x - q.x) * t, y: q.y + (p.y - q.y) * t }, m) < 0.75) near = true; }
+      }
+      const v = f(p), sd = v > 0.3 ? 1 : v < -0.3 ? -1 : 0;
+      if (sd) { if (side && sd !== side && near) return true; side = sd; near = false; }
+    }
+  }
+  return false;
+}
+/** The line as it stands: crossings where the pen passed between two dots, or where they were
+ *  set by hand; everywhere else each dot keeps its own loop. */
+function stateNow() {
+  const st = emptyState(S.grid).fill(1);
   for (const e of S.grid.internal) {
-    // Only the middle of the gap counts: a line curling round one dot passes close to it (about a
-    // third of the way to its neighbour) without crossing to the other side.
-    const [a, b] = gapEnds(e), ux = (b.x - a.x) * 0.36, uy = (b.y - a.y) * 0.36;
-    const A = { x: a.x + ux, y: a.y + uy }, B = { x: b.x - ux, y: b.y - uy };
-    st[e.index] = segs.some(([p, q]) => crosses(p, q, A, B)) ? 0 : 1;
+    const k = pkey(gapPos(e));
+    st[e.index] = S.flips.has(k) ? S.flips.get(k) : inkCrosses(e) ? 0 : 1;
   }
   return st;
 }
-function crosses(p, q, a, b) {
-  const o = (u, v, w) => Math.sign((v.x - u.x) * (w.y - u.y) - (v.y - u.y) * (w.x - u.x));
-  return o(p, q, a) !== o(p, q, b) && o(a, b, p) !== o(a, b, q);
-}
+const count = (st) => trace(S.grid, st, { points: false }).count;
+/** Has the line been taken round this dot (by the pen, or as a whole loop)? */
+const covered = (d) => S.whole.has(pkey(d)) || S.ink.some((s) => s.some((p) => dist(p, d) < 1.35));
 /** The nearest one-line kolam: from this line, change one gap at a time while it joins lines. */
 function oneLine(st) {
   const s = st.slice();
@@ -151,21 +196,17 @@ function joinGap(st) {
   return null;
 }
 const loopsOf = (st) => trace(S.grid, st).loops.map((l) => pathD(l.points, "arc"));
-/** The clean line as ink, so the visitor can carry on drawing from it. */
-function inkOf(st) {
-  const g = svgEl("g", { transform: `translate(${S.off.x} ${S.off.y})`, visibility: "hidden" }, board), out = [];
-  for (const d of loopsOf(st)) {
-    const p = svgEl("path", { d }, g), n = p.getTotalLength(), k = Math.max(8, Math.ceil(n / 0.15)), s = [];
-    for (let i = 0; i <= k; i++) { const q = p.getPointAtLength((n * i) / k); s.push({ x: q.x + S.off.x, y: q.y + S.off.y }); }
-    out.push(s);
-  }
-  g.remove();
-  return out;
+/** Make a state the drawing: every dot whole, the crossings set by hand, the pen strokes cleared. */
+function adopt(st) {
+  S.ink = [];
+  S.whole = new Set(S.dots.map((d) => pkey(snapPt(d))));
+  S.flips = new Map(S.grid.internal.map((e) => [pkey(gapPos(e)), st[e.index]]));
 }
 
 // ---- Drawing --------------------------------------------------------------------------
 const ring = (p, color = HI, r = 0.45, cls = "") => svgEl("circle", { cx: p.x, cy: p.y, r, fill: "none", stroke: color, "stroke-width": 0.08, class: cls }, L.marks);
-const line = (pts, attrs, g) => svgEl("path", { d: "M" + pts.map((p) => p.x.toFixed(2) + " " + p.y.toFixed(2)).join("L"), fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round", ...attrs }, g);
+const dOf = (pts) => "M" + pts.map((p) => p.x.toFixed(2) + " " + p.y.toFixed(2)).join("L");
+const line = (pts, attrs, g) => svgEl("path", { d: dOf(pts), fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round", ...attrs }, g);
 // One line in the podi chosen in Themes: grain and sparkle for arisi podi, loose grains either
 // side for fine podi, a soft halo for podi, a red-ochre edge for semman, and so on.
 const MED = { rangoli: "arisi" }[MEDIUM.id] || MEDIUM.id;
@@ -183,27 +224,24 @@ const podi = (d, g, colour = FLOUR, extra = {}) => {
   if ((MED === "arisi" || MED === "semman") && !THEME.light) p(sw * 0.45, { stroke: "#ffffff", "stroke-opacity": 0.5, "stroke-dasharray": "0.015 0.13" });
   return gg;
 };
-// Rangoli: once the line is a kolam, colour powder fills the spaces, in bands out from the middle,
-// as in the Studio: a diamond on every dot and on every square of four dots.
-function rangoli(st) {
-  if (MEDIUM.id !== "rangoli" || !S.dots.length) return;
-  const cx = S.dots.reduce((a, d) => a + d.x, 0) / S.dots.length, cy = S.dots.reduce((a, d) => a + d.y, 0) / S.dots.length;
-  rangoliFill(svgEl, L.fill, {
-    dots: S.dots.map((d) => [d.x, d.y]), cx, cy, loops: loopsOf(st), loopTransform: `translate(${S.off.x} ${S.off.y})`,
-    filter: "powder", clipId: "inside", pal: paletteColours() || RANGOLI_PALETTES[S.dots.length % RANGOLI_PALETTES.length],
-  });
-}
-const dOf = (pts) => "M" + pts.map((p) => p.x.toFixed(2) + " " + p.y.toFixed(2)).join("L");
-const inkLine = (pts, extra) => podi(dOf(pts), L.ink, FLOUR, extra);
 const kolam = (st, g, attrs = {}, colours = false) => {
   const gg = svgEl("g", { transform: `translate(${S.off.x} ${S.off.y})` }, g), ds = loopsOf(st);
   ds.forEach((d, i) => {
     // Guides (the dashed right path) stay plain; the kolam itself is drawn in podi.
     if (attrs.stroke) svgEl("path", { d, fill: "none", "stroke-width": STROKE, "stroke-linecap": "round", "stroke-linejoin": "round", ...attrs }, gg);
-    else podi(d, gg, colours && ds.length > 1 ? LOOPS[i % LOOPS.length] : FLOUR);
+    else podi(d, gg, colours && ds.length > 1 ? LOOPS[i % LOOPS.length] : FLOUR, attrs);
   });
   return gg;
 };
+/** What shows of the clean line: a band either side of every pen stroke, and every whole loop. */
+function drawSeen() {
+  seen.replaceChildren();
+  for (const s of S.ink) {
+    if (s.length > 1) svgEl("path", { d: dOf(s), fill: "none", stroke: "#fff", "stroke-width": 2 * REACH, "stroke-linecap": "round", "stroke-linejoin": "round" }, seen);
+    else svgEl("circle", { cx: s[0].x, cy: s[0].y, r: REACH, fill: "#fff" }, seen);
+  }
+  for (const k of S.whole) { const [x, y] = k.split(",").map(Number); svgEl("circle", { cx: x, cy: y, r: 1.3, fill: "#fff" }, seen); }
+}
 const status = (t) => ($("#status").textContent = t);
 const say = (t = "", kind = "") => { const el = $("#say"); el.innerHTML = t; el.className = kind; };
 
@@ -219,12 +257,73 @@ function symmetries() {
   return { list, cx, cy };
 }
 
+// ---- Colour powder: the fill -----------------------------------------------------------------
+// The spaces are found on a small picture of the line as drawn: a fill spreads until it meets the
+// line, and a space the line does not close is open (it reaches the edge of the picture).
+const PX = 18; // picture pixels per floor unit
+let fillCache = { key: "", img: null };
+function linePicture(st) {
+  const xs = S.dots.map((d) => d.x), ys = S.dots.map((d) => d.y);
+  const x0 = Math.min(...xs) - 2.5, y0 = Math.min(...ys) - 2.5, W = Math.ceil((Math.max(...xs) + 2.5 - x0) * PX), H = Math.ceil((Math.max(...ys) + 2.5 - y0) * PX);
+  const cv = new OffscreenCanvas(W, H), c = cv.getContext("2d");
+  c.setTransform(PX, 0, 0, PX, -x0 * PX, -y0 * PX);
+  c.lineWidth = 0.26; c.lineCap = c.lineJoin = "round"; c.strokeStyle = "#000";
+  c.translate(S.off.x, S.off.y);
+  for (const d of loopsOf(st)) c.stroke(new Path2D(d));
+  // Only what has been drawn: keep the line inside the band of the pen and the whole loops.
+  const m = new OffscreenCanvas(W, H), mc = m.getContext("2d");
+  mc.setTransform(PX, 0, 0, PX, -x0 * PX, -y0 * PX);
+  mc.lineCap = mc.lineJoin = "round"; mc.lineWidth = 2 * REACH; mc.strokeStyle = mc.fillStyle = "#000";
+  for (const s of S.ink) { if (s.length > 1) mc.stroke(new Path2D(dOf(s))); else { mc.beginPath(); mc.arc(s[0].x, s[0].y, REACH, 0, 7); mc.fill(); } }
+  for (const k of S.whole) { const [x, y] = k.split(",").map(Number); mc.beginPath(); mc.arc(x, y, 1.3, 0, 7); mc.fill(); }
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = "destination-in";
+  c.drawImage(m, 0, 0);
+  return { a: c.getImageData(0, 0, W, H).data, W, H, x0, y0 };
+}
+/** The space round a point, as pixel indices; null if the line does not close it. */
+function spaceAt(pic, p) {
+  const { a, W, H, x0, y0 } = pic;
+  const sx = Math.floor((p.x - x0) * PX), sy = Math.floor((p.y - y0) * PX);
+  if (sx < 1 || sy < 1 || sx >= W - 1 || sy >= H - 1 || a[(sy * W + sx) * 4 + 3] > 100) return null;
+  const seenPx = new Uint8Array(W * H), stack = [sy * W + sx], out = [];
+  seenPx[sy * W + sx] = 1;
+  while (stack.length) {
+    const i = stack.pop(), x = i % W, y = (i - x) / W;
+    if (x === 0 || y === 0 || x === W - 1 || y === H - 1) return null;
+    out.push(i);
+    for (const j of [i - 1, i + 1, i - W, i + W]) if (!seenPx[j] && a[j * 4 + 3] <= 100) { seenPx[j] = 1; stack.push(j); }
+  }
+  return out;
+}
+function drawFills(st) {
+  if (!S.fills.length) return;
+  const key = S.key + "|" + st.join("") + "|" + S.ink.length + ":" + S.ink.reduce((n, s) => n + s.length, 0) + "|" + [...S.whole].join(";") + "|" + S.fills.map((f) => f.x + "," + f.y + f.c).join(";");
+  if (fillCache.key !== key) {
+    const pic = linePicture(st), out = new ImageData(pic.W, pic.H);
+    for (const f of S.fills) {
+      const px = spaceAt(pic, f);
+      if (!px) continue;
+      const n = parseInt(f.c.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+      for (const i of px) { out.data[i * 4] = r; out.data[i * 4 + 1] = g; out.data[i * 4 + 2] = b; out.data[i * 4 + 3] = 255; }
+    }
+    const cv = document.createElement("canvas");
+    cv.width = pic.W; cv.height = pic.H;
+    cv.getContext("2d").putImageData(out, 0, 0);
+    fillCache = { key, img: { href: cv.toDataURL(), x: pic.x0, y: pic.y0, w: pic.W / PX, h: pic.H / PX } };
+  }
+  const im = fillCache.img;
+  svgEl("image", { href: im.href, x: im.x, y: im.y, width: im.w, height: im.h, preserveAspectRatio: "none", filter: "url(#powder)" }, L.fill);
+}
+
+// ---- Render -----------------------------------------------------------------------------
+let drawing = null; // the pen stroke being drawn
 function render() {
   for (const k of ["fill", "guide", "path", "kolam", "ties", "ink", "marks"]) L[k].replaceChildren();
   if (S.dots.length) { const xs = S.dots.map((d) => d.x), ys = S.dots.map((d) => d.y), r = $("#colour"); r.setAttribute("x1", Math.min(...xs) - 1); r.setAttribute("y1", Math.max(...ys) + 1); r.setAttribute("x2", Math.max(...xs) + 1); r.setAttribute("y2", Math.min(...ys) - 1); }
   drawDots();
   board.setAttribute("class", S.tool);
-  $("#tidy").hidden = S.tool !== "line";
+  $("#colours").hidden = S.tool !== "fill";
   const n = S.dots.length;
   const sym = symmetries();
   // Guides, in any tool.
@@ -238,17 +337,66 @@ function render() {
     line([{ x: -2 * U.x - 1, y: sym.cy }, { x: 2 * U.x + 1, y: sym.cy }], a, L.guide);
     for (const d of S.dots) for (const t of [{ x: 2 * sym.cx - d.x, y: d.y }, { x: d.x, y: 2 * sym.cy - d.y }]) if (!S.dots.some((q) => dist(q, t) < 0.35)) ring(t, HI, 0.3);
   }
-  if (!n) { status("Tap the floor to put the pulli down."); say(""); return keepLink(); }
+  $("#complete").hidden = true;
+  if (!n) { status("Tap the floor to put the pulli down."); say(""); seen.replaceChildren(); return keepLink(); }
   const symWords = S.help.symmetry ? (sym.list.length ? `the same ${sym.list.join(", ")}` : "not symmetric yet") : "";
-  if (S.tool === "pulli") {
-    for (const s of S.ink) inkLine(s, { opacity: 0.35 });
+  const grid = S.dots.every((d) => dist(d, snapPt(d)) < 0.01);
+  if (!grid) {
+    // Dots placed freely: the line waits until they are on the grid (any line tool puts them there).
     status([plural(n, "pulli", "pulli"), symWords].filter(Boolean).join(", "));
     return keepLink();
   }
   ensureGrid();
-  if (S.tool === "line") drawLineTool(symWords); else drawTieTool(symWords);
+  const st = stateNow();
+  drawSeen();
+  drawFills(st);
+  kolam(st, L.kolam, S.tool === "pulli" ? { opacity: 0.5 } : {}, S.help.colours);
+  if (drawing) line(drawing, { stroke: FLOUR, "stroke-width": 0.08, opacity: 0.35 }, L.ink);
+  if (S.tool === "loops") for (const e of S.grid.internal) {
+    // Where two drawn loops sit side by side without crossing, a short mark: drag across it to cross.
+    const [a, b] = gapEnds(e);
+    if (st[e.index] && covered(a) && covered(b)) { const ux = (b.x - a.x) / 2, uy = (b.y - a.y) / 2; svgEl("line", { x1: a.x + ux * 0.62, y1: a.y + uy * 0.62, x2: b.x - ux * 0.62, y2: b.y - uy * 0.62, stroke: HI, "stroke-width": 0.09, "stroke-linecap": "round", opacity: 0.7 }, L.ties); }
+  }
+  const t = trace(S.grid, st, { points: false });
+  const left = S.dots.filter((d) => !covered(d));
+  const through = new Set();
+  let wander = false;
+  if (S.help.mistakes) {
+    for (const s of S.ink) {
+      let run = [];
+      const flush = () => { if (run.length > 1) line(run, { stroke: RED, "stroke-width": STROKE * 1.3 }, L.marks); run = []; };
+      for (const p of s) {
+        const near = S.dots.reduce((b, d) => (dist(d, p) < dist(b, p) ? d : b));
+        const r = dist(near, p);
+        if (r < 0.32) through.add(near);
+        if (r > 2.6) wander = true;
+        if (r < 0.32 || r > 2.6) run.push(p); else flush();
+      }
+      flush();
+    }
+    for (const d of through) ring(d, RED, 0.42);
+    if (S.ink.length || S.whole.size) for (const d of left) ring(d, RED, 0.5);
+  }
+  let fix = null;
+  if (S.help.path && t.count > 1) { fix = oneLine(st); kolam(fix.state, L.path, { stroke: HI, "stroke-width": STROKE * 0.8, "stroke-dasharray": "0.35 0.25", opacity: 0.85 }); }
+  if (S.help.join && t.count > 1 && !left.length) { const e = joinGap(st); if (e) { const [a, b] = gapEnds(e); ring({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, HI, 0.55, "pulse"); } }
+  const started = S.ink.length || S.whole.size;
+  $("#complete").hidden = !started || !left.length || S.tool === "pulli";
+  status([plural(n, "pulli", "pulli"), symWords, !started ? "" : left.length ? `${plural(left.length, "dot")} still to go round` : t.count === 1 ? "one line" : plural(t.count, "line"), S.fills.length ? plural(S.fills.length, "colour fill") : ""].filter(Boolean).join(", "));
+  if (S.tool === "pulli") return say(started ? "" : "Tap to add or take away a dot. Then Pen to draw round them, or Loops to build the line."), keepLink();
+  if (S.tool === "fill") return say(started ? "Tap a closed space to fill it. The same space again changes its colour." : "Draw the line first, then fill the spaces it closes."), keepLink();
+  if (S.tool === "erase") return say("Drag over the line, a loop or a colour to rub it out."), keepLink();
+  if (!started) say(S.tool === "pen" ? "Draw round the dots. Never through a dot; pass between two dots to cross there." : "Tap a dot for its own loop. Drag from a dot to the next to cross between them; drag again to undo.");
+  else if (S.help.mistakes && (through.size || wander || left.length)) say([through.size && "Red: the line went through a dot; go round it.", left.length && `${plural(left.length, "dot")} not gone round yet, ringed in red.`, wander && "Red: the line wandered off, away from the dots."].filter(Boolean).join(" "), "warn");
+  else if (!left.length && t.count === 1) say("One line round every dot: a kolam. Fill it with colour, or share it.", "good");
+  else if (fix && fix.count === 1) say(`The dashed line is the nearest way to make it one line. <button id="use-fix">Use it</button>`);
+  else if (S.help.join && t.count > 1 && !left.length) say("Cross between the two dots in the pulsing ring to join two lines.");
+  else say("");
+  $("#use-fix")?.addEventListener("click", () => { remember(); adopt(fix.state); render(); });
   keepLink();
 }
+let queued = 0;
+const soon = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; render(); }); };
 function drawDots() {
   L.dots.replaceChildren();
   for (const d of S.dots) {
@@ -261,81 +409,18 @@ function drawDots() {
   }
 }
 
-function drawLineTool(symWords) {
-  const n = S.dots.length;
-  for (const s of S.ink) inkLine(s);
-  if (!S.ink.length) {
-    status([plural(n, "pulli", "pulli"), symWords].filter(Boolean).join(", "));
-    return say("Now drag the line round the dots with your finger. Never through a dot; cross between two dots where you like.");
-  }
-  const st = read(), t = trace(S.grid, st);
-  // What went wrong: through a dot, off on its own, or a dot left out.
-  const through = new Set(), left = [];
-  let wander = false;
-  if (S.help.mistakes) {
-    for (const s of S.ink) {
-      let run = [];
-      const flush = () => { if (run.length > 1) line(run, { stroke: RED, "stroke-width": STROKE * 1.3 }, L.marks); run = []; };
-      for (const p of s) {
-        const near = S.dots.reduce((b, d) => (dist(d, p) < dist(b, p) ? d : b));
-        const bad = dist(near, p) < 0.32 || dist(near, p) > 2.6;
-        if (dist(near, p) < 0.32) through.add(near);
-        if (dist(near, p) > 2.6) wander = true;
-        if (bad) run.push(p); else flush();
-      }
-      flush();
-    }
-    for (const d of S.dots) if (!S.ink.some((s) => s.some((p) => dist(p, d) < 1.6))) left.push(d);
-    for (const d of through) ring(d, RED, 0.42);
-    for (const d of left) ring(d, RED, 0.5);
-  }
-  if (S.help.colours && t.count > 1) kolam(st, L.path, { opacity: 0.45 }, true);
-  let fix = null;
-  if (S.help.path && t.count > 1) {
-    fix = oneLine(st);
-    kolam(fix.state, L.path, { stroke: HI, "stroke-width": STROKE * 0.8, "stroke-dasharray": "0.35 0.25", opacity: 0.85 });
-  }
-  if (S.help.join && t.count > 1) { const e = joinGap(st); if (e) { const [a, b] = gapEnds(e); ring({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, HI, 0.55, "pulse"); } }
-  status([plural(n, "pulli", "pulli"), symWords, t.count === 1 ? "one line" : `${plural(t.count, "line")} so far`].filter(Boolean).join(", "));
-  if (t.count === 1 && !through.size) rangoli(st);
-  if (t.count === 1 && !through.size) say(`One line round every dot: a kolam. <button id="tidy-now">Tidy it</button>`, "good");
-  else if (S.help.mistakes && (through.size || left.length || wander)) say([through.size && "Red: the line went through a dot; go round it.", left.length && `${plural(left.length, "dot")} left out, ringed in red.`, wander && "Red: the line wandered off, away from the dots."].filter(Boolean).join(" "), "warn");
-  else if (fix && fix.count === 1) say(`The dashed line is the nearest way to make it one line. <button id="use-fix">Use it</button>`);
-  else say(S.help.join ? "Cross between the two dots in the pulsing ring to join two lines." : "");
-  $("#tidy-now")?.addEventListener("click", tidy);
-  $("#use-fix")?.addEventListener("click", () => { remember(); S.ink = inkOf(fix.state); render(); });
-}
-
-function drawTieTool(symWords) {
-  const t = trace(S.grid, S.state);
-  kolam(S.state, L.kolam, {}, S.help.colours);
-  for (const e of S.grid.internal) if (S.state[e.index]) {
-    const [a, b] = gapEnds(e), ux = (b.x - a.x) / 2, uy = (b.y - a.y) / 2;
-    svgEl("line", { x1: a.x + ux * 0.3, y1: a.y + uy * 0.3, x2: b.x - ux * 0.3, y2: b.y - uy * 0.3, stroke: HI, "stroke-width": 0.11, "stroke-linecap": "round", opacity: 0.85 }, L.ties);
-  }
-  let fix = null;
-  if (S.help.path && t.count > 1) { fix = oneLine(S.state); kolam(fix.state, L.path, { stroke: HI, "stroke-width": STROKE * 0.8, "stroke-dasharray": "0.35 0.25", opacity: 0.85 }); }
-  if (S.help.join && t.count > 1) { const e = joinGap(S.state); if (e) { const [a, b] = gapEnds(e); ring({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, HI, 0.55, "pulse"); } }
-  status([plural(S.dots.length, "pulli", "pulli"), symWords, t.count === 1 ? "one line" : plural(t.count, "line")].filter(Boolean).join(", "));
-  if (t.count === 1) { rangoli(S.state); say("One line round every dot: a kolam.", "good"); }
-  else if (fix && fix.count === 1) { say(`The dashed line is the nearest one-line kolam. <button id="use-fix">Use it</button>`); $("#use-fix").addEventListener("click", () => { remember(); S.state = fix.state; render(); }); }
-  else say("Drag from a dot to the next to tie them: the line turns back there. Drag again to untie.");
-}
-
 // ---- Tools ----------------------------------------------------------------------------
 function setTool(name) {
   if (name === S.tool) return;
   if (name !== "pulli" && !S.dots.length) { say("Put some pulli down first.", "warn"); return; }
   // The line needs the dots on the grid: any that are off it slide on.
   if (name !== "pulli" && S.dots.some((d) => dist(d, snapPt(d)) > 0.01)) {
-    const seen = new Map();
-    for (const d of S.dots) { const p = snapPt(d), k = p.x + "," + p.y; if (!seen.has(k)) seen.set(k, { ...p, from: { x: d.x, y: d.y } }); }
-    S.dots = [...seen.values()];
+    const seenDots = new Map();
+    for (const d of S.dots) { const p = snapPt(d), k = pkey(p); if (!seenDots.has(k)) seenDots.set(k, { ...p, from: { x: d.x, y: d.y } }); }
+    S.dots = [...seenDots.values()];
     say("The dots slid onto the grid, so the line has the same room round each.");
   }
   ensureGrid();
-  if (S.tool === "line" && name === "tie" && S.ink.length) { remember(); S.state = read(); }
-  if (S.tool === "tie" && name === "line" && !S.ink.length && S.state.some((v, i, a) => v !== 0 || a.length)) { S.ink = S.state.some((v) => v === 0) ? inkOf(S.state) : []; }
   S.tool = name;
   for (const b of $$("[data-tool]")) b.setAttribute("aria-pressed", b.dataset.tool === name);
   render();
@@ -344,6 +429,15 @@ for (const b of $$("[data-tool]")) b.addEventListener("click", () => setTool(b.d
 
 const mirrorsOf = (p) => S.mirror === "lr" ? [{ x: -p.x, y: p.y }] : S.mirror === "four" ? [{ x: -p.x, y: p.y }, { x: p.x, y: -p.y }, { x: -p.x, y: -p.y }] : [];
 const dotNear = (p, r = 0.7) => S.dots.find((d) => dist(d, p) < r);
+/** Cross, or keep apart, at one gap (and, with "Mirror my loops", at its mirror images). */
+function setGap(e, v) {
+  const idx = S.mirrorTies && S.sym ? S.sym.orbits[S.sym.orbitOf[e.index]] : [e.index];
+  for (const i of idx) {
+    const g = S.grid.internal.find((x) => x.index === i);
+    S.flips.set(pkey(gapPos(g)), v);
+    for (const d of gapEnds(g)) S.whole.add(pkey(d));
+  }
+}
 const tools = {
   pulli: {
     down(p) {
@@ -357,78 +451,146 @@ const tools = {
         const q = S.snap ? snapPt(p) : p;
         for (const r of [q, ...mirrorsOf(q)]) if (onFloor(r) && !S.dots.some((d) => dist(d, r) < (S.snap ? 0.01 : 0.6))) S.dots.push({ x: r.x, y: r.y, from: S.snap && r === q ? p : null });
       }
-      say("");
       render();
     },
   },
-  line: (() => {
-    let cur = null;
-    return {
-      down(p) { remember(); cur = [p]; S.ink.push(cur); },
-      move(p) {
-        if (!cur || dist(p, cur.at(-1)) < 0.1) return;
-        cur.push(p);
-        L.ink.lastChild?.remove();
-        inkLine(cur);
-      },
-      up() { if (cur && cur.length < 2) S.ink.pop(); cur = null; render(); },
-    };
-  })(),
-  tie: (() => {
-    let from = null;
-    const flip = (i) => { if (S.mirrorTies && S.sym) flipOrbit(S.state, S.sym.orbits[S.sym.orbitOf[i]]); else S.state[i] ^= 1; render(); };
+  pen: {
+    down(p) { remember(); drawing = [p]; S.ink.push(drawing); soon(); },
+    move(p) { if (!drawing || dist(p, drawing.at(-1)) < 0.08) return; drawing.push(p); soon(); },
+    up() { drawing = null; render(); },
+  },
+  loops: (() => {
+    let from = null, tap = false;
     return {
       down(p) {
-        from = dotNear(p, 0.8) || null;
+        from = dotNear(p, 0.75) || null;
+        tap = !!from;
         if (from) { remember(); return; }
         let best = null, bd = 0.7;
-        for (const e of S.grid.internal) { const [a, b] = gapEnds(e), d = dist({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, p); if (d < bd) { bd = d; best = e; } }
-        if (best) { remember(); flip(best.index); }
+        for (const e of S.grid.internal) { const d = dist(gapPos(e), p); if (d < bd) { bd = d; best = e; } }
+        if (best) { remember(); setGap(best, stateNow()[best.index] ^ 1); render(); }
       },
       move(p) {
         if (!from) return;
         const to = dotNear(p, 0.7);
         if (!to || to === from) return;
-        const g = gapBetween(from, to);
-        if (g >= 0) flip(g);
-        from = to;
+        const e = gapBetween(from, to);
+        if (e) { setGap(e, stateNow()[e.index] ^ 1); render(); }
+        from = to; tap = false;
       },
-      up() { from = null; },
+      up() {
+        if (from && tap) {
+          // A tap on a dot: its whole loop, or (tapped again) the loop taken away.
+          const k = pkey(from);
+          if (S.whole.has(k)) S.whole.delete(k); else S.whole.add(k);
+          render();
+        }
+        from = null;
+      },
+    };
+  })(),
+  fill: {
+    down(p) {
+      if (!S.ink.length && !S.whole.size) return say("Draw the line first, then fill the spaces it closes.", "warn");
+      const st = stateNow(), pic = linePicture(st), px = spaceAt(pic, p);
+      if (!px) return say("That space is open: close the line round it first.", "warn");
+      // The same space filled again takes the new colour; the rub-out colour empties it.
+      const inSpace = new Set(px);
+      const at = (f) => inSpace.has(Math.floor((f.y - pic.y0) * PX) * pic.W + Math.floor((f.x - pic.x0) * PX));
+      remember();
+      S.fills = S.fills.filter((f) => !at(f));
+      if (S.colour !== "none") S.fills.push({ x: +p.x.toFixed(2), y: +p.y.toFixed(2), c: S.colour });
+      render();
+    },
+  },
+  erase: (() => {
+    let on = false;
+    const rub = (p) => {
+      const r = 0.6;
+      let changed = false;
+      // Pen strokes are cut where rubbed; whole loops, crossings and colours under it go.
+      const out = [];
+      for (const s of S.ink) {
+        let run = [];
+        for (const q of s) { if (dist(q, p) < r) { changed = true; if (run.length) out.push(run); run = []; } else run.push(q); }
+        if (run.length) out.push(run);
+      }
+      S.ink = out;
+      for (const k of [...S.whole]) { const [x, y] = k.split(",").map(Number); if (dist({ x, y }, p) < 1) { S.whole.delete(k); changed = true; } }
+      for (const k of [...S.flips.keys()]) { const [x, y] = k.split(",").map(Number); if (dist({ x, y }, p) < 0.8) { S.flips.delete(k); changed = true; } }
+      const before = S.fills.length;
+      S.fills = S.fills.filter((f) => dist(f, p) >= 0.9);
+      if (S.fills.length !== before) changed = true;
+      if (changed) soon();
+    };
+    return {
+      down(p) { remember(); on = true; rub(p); },
+      move(p) { if (on) rub(p); },
+      up() { on = false; },
     };
   })(),
 };
-let pen = null;
-board.addEventListener("pointerdown", (e) => { closeMenus(); pen = e.pointerId; board.setPointerCapture?.(e.pointerId); tools[S.tool].down?.(toBoard(e)); });
-board.addEventListener("pointermove", (e) => { if (pen === e.pointerId) tools[S.tool].move?.(toBoard(e)); });
-const lift = (e) => { if (pen !== e.pointerId) return; pen = null; tools[S.tool].up?.(); };
+let pointer = null;
+board.addEventListener("pointerdown", (e) => { closeMenus(); pointer = e.pointerId; board.setPointerCapture?.(e.pointerId); tools[S.tool].down?.(toBoard(e)); });
+board.addEventListener("pointermove", (e) => { if (pointer === e.pointerId) tools[S.tool].move?.(toBoard(e)); });
+const lift = (e) => { if (pointer !== e.pointerId) return; pointer = null; tools[S.tool].up?.(); };
 board.addEventListener("pointerup", lift);
 board.addEventListener("pointercancel", lift);
 
-function tidy() {
-  if (S.tool !== "line" || !S.ink.length) return;
-  remember();
-  S.ink = inkOf(read());
-  render();
-  say("Tidied: the same line, drawn clean.", "good");
+// ---- The colour row (Fill) ---------------------------------------------------------------
+function drawColours() {
+  const row = $("#colours");
+  row.replaceChildren();
+  const swatch = (c, name, cls = "") => {
+    const b = document.createElement("button");
+    b.className = "dab " + cls;
+    b.style.setProperty("--c", c);
+    b.title = name;
+    b.setAttribute("aria-label", name);
+    b.setAttribute("aria-pressed", String(S.colour === c));
+    b.addEventListener("click", () => { S.colour = c; keep(); drawColours(); });
+    row.append(b);
+    return b;
+  };
+  for (const [c, name] of POWDERS) swatch(c, name);
+  S.mine.forEach((c, i) => {
+    const b = swatch(c, "Your colour " + (i + 1) + ". Right-click or hold to take it out", "mine");
+    const out = (e) => { e.preventDefault(); S.mine.splice(i, 1); if (S.colour === c) S.colour = POWDERS[2][0]; keep(); drawColours(); };
+    b.addEventListener("contextmenu", out);
+  });
+  // Your own: any colour, kept on this device.
+  const add = document.createElement("label");
+  add.className = "dab add";
+  add.title = "Add your own colour";
+  add.innerHTML = `<input type="color" value="${S.colour === "none" ? "#e0457b" : S.colour}" aria-label="Add your own colour">`;
+  add.querySelector("input").addEventListener("change", (e) => { const c = e.target.value; if (!S.mine.includes(c) && !POWDERS.some(([p]) => p === c)) S.mine.push(c); S.mine = S.mine.slice(-12); S.colour = c; keep(); drawColours(); });
+  row.append(add);
+  const none = swatch("none", "Rub out colour: empties a space", "none");
+  none.setAttribute("aria-pressed", String(S.colour === "none"));
 }
-$("#tidy").addEventListener("click", tidy);
+drawColours();
+
+$("#complete").addEventListener("click", () => {
+  // Go round every dot not yet drawn round: each gets its whole loop.
+  remember();
+  for (const d of S.dots) if (!covered(d)) S.whole.add(pkey(d));
+  render();
+});
 $("#undo").addEventListener("click", () => {
   const u = S.undo.pop();
   if (!u) return say("Nothing to undo.");
-  S.dots = u.dots; S.ink = u.ink; ensureGrid();
-  if (u.state && S.key === u.key) S.state = u.state;
+  restore(u);
   render();
 });
 $("#clear").addEventListener("click", () => {
   if (!S.dots.length) return;
-  remember(); S.dots = []; S.ink = []; ensureGrid();
-  S.tool = "line"; setTool("pulli");
+  remember(); S.dots = []; S.ink = []; S.whole.clear(); S.flips.clear(); S.fills = []; ensureGrid();
+  S.tool = "pen"; setTool("pulli");
   say("Cleared. Undo brings it back.");
 });
 $("#replay").addEventListener("click", () => {
-  if (S.tool === "pulli" || !S.grid) return say("Make the line first.");
-  const st = S.tool === "line" ? read() : S.state;
-  L.ink.style.opacity = "0.12";
+  if (!S.grid || (!S.ink.length && !S.whole.size)) return say("Make the line first.");
+  const st = stateNow();
   L.kolam.replaceChildren();
   // Each loop is a few layers of podi along one path: they are drawn on together.
   const g = kolam(st, L.kolam), loops = [...g.querySelectorAll(".podi")].map((q) => { const ps = [...q.querySelectorAll("path")].filter((p) => !p.getAttribute("stroke-dasharray")), n = ps[0].getTotalLength(); for (const p of q.querySelectorAll("path[stroke-dasharray]")) p.style.opacity = 0; return { ps, n, q }; });
@@ -440,13 +602,13 @@ $("#replay").addEventListener("click", () => {
     let left = ((t - t0) / dur) * total;
     for (const l of loops) { for (const p of l.ps) p.style.strokeDashoffset = l.n - clamp(left, 0, l.n); left -= l.n; }
     if (t - t0 < dur) requestAnimationFrame(step);
-    else { L.ink.style.opacity = ""; render(); }
+    else render();
   };
   requestAnimationFrame(step);
 });
 $("#share").addEventListener("click", async () => {
   const url = location.href.split("#")[0] + "#" + link();
-  try { await navigator.clipboard.writeText(url); say("Link copied: it opens these pulli and this line."); } catch { say(url); }
+  try { await navigator.clipboard.writeText(url); say("Link copied: it opens these pulli, the line and its colours."); } catch { say(url); }
 });
 
 // ---- Menus ----------------------------------------------------------------------------
@@ -472,9 +634,9 @@ $("#presets").innerHTML = PRESETS.map((v) => `<button data-v="${v}">${v}</button
 const startFrom = (v) => {
   const r = parseSpec(v);
   if (typeof r === "string") return say(r, "warn");
-  remember(); S.dots = r; S.ink = []; ensureGrid(); closeMenus();
-  if (S.tool !== "pulli") { S.tool = "line"; setTool("pulli"); } else render();
-  say("Set out. Tap to add or take away a dot, then Line to draw.");
+  remember(); S.dots = r; S.ink = []; S.whole.clear(); S.flips.clear(); S.fills = []; ensureGrid(); closeMenus();
+  if (S.tool !== "pulli") { S.tool = "pen"; setTool("pulli"); } else render();
+  say("Set out. Tap to add or take away a dot, then Pen or Loops to make the line.");
 };
 for (const b of $$("#presets button")) b.addEventListener("click", () => startFrom(b.dataset.v));
 $("#spec-go").addEventListener("click", () => startFrom($("#spec").value));
@@ -498,29 +660,59 @@ function parseSpec(v) {
 }
 
 // ---- The link -------------------------------------------------------------------------
-// d=u.v,u.v,…~line: the pulli in steps from the middle, and the line as gap bits.
+// d=u.v,u.v,…~line;f=x_y_rrggbb,…: the pulli in steps from the middle, the line as gap bits
+// (for the dots drawn round so far), and the colour fills.
 function link() {
   if (!S.dots.length) return "";
   const dots = S.dots.map((d) => { const p = snapPt(d); return p.x / 2 + "." + p.y / 2; }).join(",");
-  if (S.tool === "pulli" || !S.grid) return "d=" + dots;
+  if (!S.grid || (!S.ink.length && !S.whole.size)) return "d=" + dots;
   let b = 1n;
-  for (const v of S.tool === "line" ? read() : S.state) b = (b << 1n) | BigInt(v);
-  return "d=" + dots + "~" + b.toString(16);
+  for (const v of stateNow()) b = (b << 1n) | BigInt(v);
+  const fills = S.fills.map((f) => `${f.x}_${f.y}_${f.c.slice(1)}`).join(",");
+  return "d=" + dots + "~" + b.toString(16) + (fills ? ";f=" + fills : "");
 }
 function keepLink() { const h = link(); history.replaceState(null, "", h ? "#" + h : location.pathname + location.search); }
 function fromLink() {
-  const m = /^#d=([-\d.,]+)(?:~([0-9a-f]+))?$/.exec(location.hash);
+  const m = /^#d=([-\d.,]+)(?:~([0-9a-f]+))?(?:;f=([-\d._,0-9a-f]+))?$/i.exec(location.hash);
   if (!m) return;
   S.dots = m[1].split(",").map((s) => { const [u, v] = s.split(".").map(Number); return { x: 2 * u, y: 2 * v }; }).filter((d) => Number.isFinite(d.x) && Number.isFinite(d.y));
   if (!S.dots.length) return;
   ensureGrid();
   if (m[2]) {
     const bits = BigInt("0x" + m[2]).toString(2).slice(1);
-    if (bits.length === S.state.length) { S.state = Uint8Array.from(bits, Number); S.ink = inkOf(S.state); S.tool = "line"; }
+    if (bits.length === S.grid.internal.length) { adopt(Uint8Array.from(bits, Number)); S.tool = "pen"; }
   }
+  if (m[3]) S.fills = m[3].split(",").map((s) => { const [x, y, c] = s.split("_"); return { x: +x, y: +y, c: "#" + c }; }).filter((f) => Number.isFinite(f.x) && /^#[0-9a-f]{6}$/i.test(f.c));
+}
+
+/** A kolam from the library or the Studio (#k-12, #s-…): its dots and its line, to colour or change. */
+async function fromKolam() {
+  if (!/^#(k-\d+|s-)/.test(location.hash)) return false;
+  const k = await kolamFromHash(location.hash);
+  if (k.radial) { say("That kolam is drawn round a centre, not on a grid of dots: the playground cannot open it yet.", "warn"); return true; }
+  const g = createGrid(k.w, k.h, { shape: k.shape });
+  if (!g.dots.every(([x, y]) => x % 2 === 1 && y % 2 === 1)) { say("That kolam's dots are staggered: the playground cannot open it yet.", "warn"); return true; }
+  const st = Uint8Array.from(BigInt("0x" + k.hex).toString(2).slice(1), Number);
+  const cu = Math.round((k.w - 1) / 2), cv = Math.round((k.h - 1) / 2);
+  const at = (x, y) => ({ x: x - 1 - 2 * cu, y: y - 1 - 2 * cv });
+  S.dots = g.dots.map(([x, y]) => at(x, y));
+  span = Math.max(k.w, k.h);
+  layout();
+  ensureGrid();
+  // The same line on the playground's own grid of these dots, gap by gap.
+  const was = new Map(g.internal.map((e) => { return [pkey(at(e.x, e.y)), st[e.index]]; }));
+  const mine = emptyState(S.grid).fill(1);
+  for (const e of S.grid.internal) mine[e.index] = was.get(pkey(gapPos(e))) ?? 1;
+  adopt(mine);
+  S.tool = "fill";
+  for (const b of $$("[data-tool]")) b.setAttribute("aria-pressed", b.dataset.tool === S.tool);
+  render();
+  requestAnimationFrame(() => requestAnimationFrame(() => say(`${k.title}, ready to fill with colour. Or change its line with Pen and Loops.`)));
+  return true;
 }
 
 fromLink();
+fromKolam();
 syncMenus();
 for (const b of $$("[data-tool]")) b.setAttribute("aria-pressed", b.dataset.tool === S.tool);
 requestAnimationFrame(render);
