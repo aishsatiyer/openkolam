@@ -809,7 +809,8 @@ $("#share").addEventListener("click", async () => {
 });
 
 // ---- Menus ----------------------------------------------------------------------------
-const menus = [["#col-btn", "#col-menu"], ["#med-btn", "#med-menu"], ["#start-btn", "#start-menu"], ["#opt-btn", "#opt-menu"], ["#help-btn", "#help-menu"]];
+const menus = [["#col-btn", "#col-menu"], ["#med-btn", "#med-menu"], ["#start-btn", "#start-menu"], ["#more-btn", "#more-menu"]];
+$("#more-menu").addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeMenus(); });
 function closeMenus(except) { for (const [b, m] of menus) if (m !== except) { $(m).hidden = true; $(b).setAttribute("aria-expanded", "false"); } }
 for (const [b, m] of menus) $(b).addEventListener("click", (e) => { e.stopPropagation(); document.documentElement.style.setProperty("--above", innerHeight - $(".tools").getBoundingClientRect().top + 8 + "px"); const open = $(m).hidden; closeMenus(m); $(m).hidden = !open; $(b).setAttribute("aria-expanded", String(open)); });
 document.addEventListener("click", (e) => { if (!e.target.closest(".pick")) closeMenus(); });
@@ -822,7 +823,7 @@ function syncMenus() {
   for (const b of $$("[data-mirror]")) b.setAttribute("aria-checked", b.dataset.mirror === S.mirror);
   for (const b of $$("[data-help]")) b.setAttribute("aria-checked", !!S.help[b.dataset.help]);
   const on = Object.values(S.help).filter(Boolean).length;
-  $("#help-btn").textContent = on ? `Help · ${on}` : "Help";
+  $("#more-btn").title = on ? `More: ${on} help on` : "More";
 }
 for (const b of $$("[data-opt]")) b.addEventListener("click", () => { S[b.dataset.opt] = !S[b.dataset.opt]; keep(); syncMenus(); render(); });
 for (const b of $$("[data-mirror]")) b.addEventListener("click", () => { S.mirror = b.dataset.mirror; keep(); syncMenus(); });
