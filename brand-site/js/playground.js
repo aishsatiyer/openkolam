@@ -1,7 +1,7 @@
 // The playground: Paint, for kolam. An open floor in the visitor's theme. Put the pulli down, then
 // make the line with the tools, the way you want:
 //   Pen      draw round the dots; the line snaps into a clean kolam line wherever your hand goes.
-//   Loops    tap a dot for its own loop; drag from a dot to the next to cross between them (or not).
+//   Loops    press a dot and pull: the loop stretches to the next dot and wraps it. Tap: one loop.
 //   Fill     tap a closed space to fill it with colour powder.
 //   Rub out  drag over the line, a loop or a colour to take it away.
 // Help is off until switched on: mistakes in red, the right path, spacing and symmetry guides.
@@ -404,7 +404,7 @@ function draw() {
   if (S.tool === "pulli") return say(started ? "" : "Tap to add or take away a dot. Then Pen to draw round them, or Loops to build the line."), keepLink();
   if (S.tool === "fill") return say(started ? "Tap a closed space to fill it. The same space again changes its colour." : "Draw the line first, then fill the spaces it closes."), keepLink();
   if (S.tool === "erase") return say("Drag over the line, a loop or a colour to rub it out."), keepLink();
-  if (!started) say(S.tool === "pen" ? "Draw round the dots. Never through a dot; pass between two dots to cross there." : "Tap a dot for its own loop. Drag from a dot to the next to cross between them; drag again to undo.");
+  if (!started) say(S.tool === "pen" ? "Draw round the dots. Never through a dot; pass between two dots to cross there." : "Press a dot and pull: the loop stretches over the next dots and wraps them. Tap a dot for a loop of its own.");
   else if (S.help.mistakes && (through.size || wander || left.length)) say([through.size && "Red: the line went through a dot; go round it.", left.length && `${plural(left.length, "dot")} not gone round yet, ringed in red.`, wander && "Red: the line wandered off, away from the dots."].filter(Boolean).join(" "), "warn");
   else if (!left.length && t.count === 1) say("One line round every dot: a kolam. Fill it with colour, or share it.", "good");
   else if (fix && fix.count === 1) say(`The dashed line is the nearest way to make it one line. <button id="use-fix">Use it</button>`);
@@ -530,11 +530,41 @@ const tools = {
     },
   },
   loops: (() => {
-    let from = null, tap = false;
+    // Stretch a loop: press on a pulli and pull. The loop goes with the finger like a rubber
+    // band, and when it reaches the next pulli it wraps it too, crossing between the two:
+    // one line round both. Keep pulling to take in more. A tap on a pulli gives it its own
+    // loop (tap again to take it away); a tap between two pulli crosses or uncrosses there.
+    let from = null, moved = false, band = null, start = null;
+    const R = 0.78;
+    /** A loop round the dot, drawn out to the finger: round at the back, coming to a soft tip. */
+    const bandPath = (c, p) => {
+      const vx = p.x - c.x, vy = p.y - c.y, len = Math.hypot(vx, vy);
+      if (len < R * 1.05) return `M${c.x + R} ${c.y}A${R} ${R} 0 1 0 ${c.x - R} ${c.y}A${R} ${R} 0 1 0 ${c.x + R} ${c.y}`;
+      const ux = vx / len, uy = vy / len, nx = -uy, ny = ux;
+      const A = { x: c.x + nx * R, y: c.y + ny * R }, B = { x: c.x - nx * R, y: c.y - ny * R };
+      // The sides thin as the band stretches, the way a pulled loop narrows.
+      const w = R * Math.max(0.25, Math.min(0.75, 1.4 / len));
+      const T1 = { x: p.x + nx * w * 0.6, y: p.y + ny * w * 0.6 }, T2 = { x: p.x - nx * w * 0.6, y: p.y - ny * w * 0.6 };
+      const tip = { x: p.x + ux * w, y: p.y + uy * w };
+      const f2 = (q) => q.x.toFixed(2) + " " + q.y.toFixed(2);
+      return `M${f2(A)}A${R} ${R} 0 1 1 ${f2(B)}C${f2({ x: B.x + ux * len * 0.5, y: B.y + uy * len * 0.5 })} ${f2({ x: T2.x - ux * len * 0.2, y: T2.y - uy * len * 0.2 })} ${f2(T2)}Q${f2(tip)} ${f2(T1)}C${f2({ x: T1.x - ux * len * 0.2, y: T1.y - uy * len * 0.2 })} ${f2({ x: A.x + ux * len * 0.5, y: A.y + uy * len * 0.5 })} ${f2(A)}`;
+    };
+    const drawBand = (p) => {
+      const d = bandPath(from, p);
+      if (!band) { band = podi(d, L.live, S.line || FLOUR, { opacity: 0.75 }); return; }
+      for (const el of band.children) el.setAttribute("d", d);
+    };
+    const letGo = () => {
+      const g = band; band = null;
+      if (!g) return;
+      if (reduced) return g.remove();
+      g.animate([{ opacity: 0.75 }, { opacity: 0 }], { duration: 180, fill: "forwards" });
+      setTimeout(() => g.remove(), 200);
+    };
     return {
       down(p) {
         from = dotNear(p, 0.75) || null;
-        tap = !!from;
+        moved = false; start = p;
         if (from) { remember(); return; }
         let best = null, bd = 0.7;
         for (const e of S.grid.internal) { const d = dist(gapPos(e), p); if (d < bd) { bd = d; best = e; } }
@@ -542,20 +572,35 @@ const tools = {
       },
       move(p) {
         if (!from) return;
-        const to = dotNear(p, 0.7);
-        if (!to || to === from) return;
-        const e = gapBetween(from, to);
-        if (e) { setGap(e, stateNow()[e.index] ^ 1); render(); }
-        from = to; tap = false;
+        if (!moved && dist(p, start) < 0.3) return;
+        if (!moved) {
+          moved = true;
+          // The loop you pull from is there first.
+          if (!covered(from)) { S.whole.add(pkey(from)); render(); }
+        }
+        const to = dotNear(p, 0.62);
+        if (to && to !== from) {
+          const e = gapBetween(from, to);
+          if (e) {
+            // It reaches the next pulli: wrap it, crossing between the two.
+            if (stateNow()[e.index] !== 0 || !covered(to)) { setGap(e, 0); render(); }
+            from = to;
+            const g = band; band = null;
+            if (g) { g.remove(); }
+            if (!reduced) for (const el of L.kolam.children) el.animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+          }
+        }
+        drawBand(p);
       },
       up() {
-        if (from && tap) {
-          // A tap on a dot: its whole loop, or (tapped again) the loop taken away.
+        if (from && !moved) {
+          // A tap on a pulli: its own loop, or (tapped again) the loop taken away.
           const k = pkey(from);
           if (S.whole.has(k)) S.whole.delete(k); else S.whole.add(k);
           render();
         }
-        from = null;
+        letGo();
+        from = start = null;
       },
     };
   })(),
@@ -601,7 +646,7 @@ const tools = {
   })(),
 };
 let pointer = null;
-board.addEventListener("pointerdown", (e) => { closeMenus(); pointer = e.pointerId; board.setPointerCapture?.(e.pointerId); tools[S.tool].down?.(toBoard(e)); });
+board.addEventListener("pointerdown", (e) => { closeMenus(); pointer = e.pointerId; try { board.setPointerCapture(e.pointerId); } catch {} tools[S.tool].down?.(toBoard(e)); });
 board.addEventListener("pointermove", (e) => { if (pointer === e.pointerId) tools[S.tool].move?.(toBoard(e)); });
 const lift = (e) => { if (pointer !== e.pointerId) return; pointer = null; tools[S.tool].up?.(); };
 board.addEventListener("pointerup", lift);
