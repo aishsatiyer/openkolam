@@ -794,24 +794,67 @@ export function setKolamLinks(hash) {
 
 // ---- The floor switch, next to Menu ---------------------------------------------------
 const swatch = (t, size = 22) => `<svg viewBox="0 0 22 22" width="${size}" height="${size}" aria-hidden="true"><clipPath id="sw-${t.id}-${size}"><circle cx="11" cy="11" r="10"/></clipPath><g clip-path="url(#sw-${t.id}-${size})"><rect width="22" height="22" fill="${t.bg}"/><path d="M22 0V22H0Z" fill="${t.ink}"/></g><circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1"/></svg>`;
+// A few of each, to try on the spot; everything else is on the Themes page.
+const QUICK = {
+  texture: ["plain", "grain", "chaanam", "plaster", "granite", "terracotta", "kota"],
+  fabric: ["khadi", "korai", "chinnalampattu", "kandangi", "ikat", "sungudi"],
+};
 function floorPicker() {
   const wrap = document.createElement("span");
   wrap.className = "floorpick";
-  const cur = shown[0];
-  wrap.innerHTML = `<button class="floorbtn" aria-haspopup="true" aria-expanded="false" aria-label="Floor: ${cur.name}. Change it" title="Floor: ${cur.name}">${swatch(cur)}</button>
-    <div class="floormenu" role="menu" hidden><p>The floor</p>${THEMES.map((t) => `<button role="menuitemradio" aria-checked="${t.id === cur.id}" data-floor="${t.id}">${swatch(t, 18)}<span>${t.name}</span></button>`).join("")}<a href="themes.html">More in Themes: patterns, edges, the flour</a></div>`;
+  const name = () => shown[0].name;
+  wrap.innerHTML = `<button class="floorbtn" aria-haspopup="true" aria-expanded="false"></button><div class="floormenu" role="dialog" aria-label="The floor" hidden></div>`;
   const btn = wrap.querySelector(".floorbtn"), menu = wrap.querySelector(".floormenu");
-  const shut = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
-  btn.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); document.querySelector("header")?.classList.remove("menu-open"); });
+  const label = () => { btn.innerHTML = swatch(shown[0]); btn.setAttribute("aria-label", `Floor: ${name()}. Change it`); btn.title = `Floor: ${name()}`; };
+  label();
+  // The floor and the podi are drawn into every kolam: when either changes, the page is drawn
+  // again as the menu closes. Backgrounds and edges change at once.
+  let redraw = false;
+  const set = (t = shown[0], p = shown[1], e = shown[2]) => { if (t !== shown[0]) redraw = true; applyTheme(t, p, e, { save: true }); label(); fill(); };
+  const pick = (title, items, html) => `<p>${title}</p><div class="row">${items.map(html).join("")}</div>`;
+  function fill() {
+    const [t, p, e] = shown, box = { w: 44, h: 30 };
+    const pats = (ids) => ids.map((id) => PATTERNS.find((x) => x.id === id)).filter(Boolean);
+    menu.innerHTML = `<button class="surprise" data-act="surprise">Surprise me</button>`
+      + pick("Floor", THEMES, (x) => `<button class="dot" data-floor="${x.id}" aria-pressed="${x === t}" title="${x.name}" aria-label="${x.name}">${swatch(x, 22)}</button>`)
+      + pick("Texture", pats(QUICK.texture), (x) => `<button class="tile" data-pat="${x.id}" aria-pressed="${x === p}" title="${x.name}" aria-label="${x.name}"></button>`)
+      + pick("Fabric", pats(QUICK.fabric), (x) => `<button class="tile" data-pat="${x.id}" aria-pressed="${x === p}" title="${x.name}" aria-label="${x.name}"></button>`)
+      + pick("Edge", EDGES.slice(0, 7), (x) => `<button class="tile" data-edge="${x.id}" aria-pressed="${x === e}" title="${x.name}" aria-label="${x.name}"></button>`)
+      + pick("Drawn in", MEDIA, (x) => `<button class="word" data-med="${x.id}" aria-pressed="${x === MEDIUM}">${x.name}</button>`)
+      + `<a href="themes.html">All options in Themes</a>`;
+    // The pictures go in through the style object: their CSS holds quotes an attribute cannot.
+    for (const el of menu.querySelectorAll("[data-pat]")) el.style.background = `${layers(t, PATTERNS.find((x) => x.id === el.dataset.pat), EDGES[0], box)}, ${t.bg}`;
+    for (const el of menu.querySelectorAll("[data-edge]")) el.style.background = `${layers(t, p, EDGES.find((x) => x.id === el.dataset.edge), box)}, ${t.bg}`;
+  }
+  const shut = () => {
+    if (menu.hidden) return;
+    menu.hidden = true; btn.setAttribute("aria-expanded", "false");
+    if (redraw) location.reload();
+  };
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!menu.hidden) return shut();
+    fill(); menu.hidden = false; btn.setAttribute("aria-expanded", "true");
+    document.querySelector("header")?.classList.remove("menu-open");
+  });
   document.addEventListener("click", (e) => { if (!e.target.closest(".floorpick")) shut(); });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { shut(); btn.focus(); } });
   menu.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-floor]");
+    // The menu is drawn again after each choice; keep the click from closing it.
+    if (!e.target.closest("a")) e.stopPropagation();
+    const b = e.target.closest("button");
     if (!b) return;
-    const t = THEMES.find((x) => x.id === b.dataset.floor);
-    // Save it and load the page again, so every kolam on it is drawn on the new floor.
-    applyTheme(t, shown[1], shown[2], { save: true });
-    location.reload();
+    const d = b.dataset;
+    if (d.floor) set(THEMES.find((x) => x.id === d.floor));
+    else if (d.pat) set(undefined, PATTERNS.find((x) => x.id === d.pat));
+    else if (d.edge) set(undefined, undefined, EDGES.find((x) => x.id === d.edge));
+    else if (d.med) { setMedium(MEDIA.find((x) => x.id === d.med)); redraw = true; fill(); }
+    else if (d.act === "surprise") {
+      // A different floor and background; an edge about half the time.
+      const any = (list, not) => { let x; do x = list[Math.floor(Math.random() * list.length)]; while (list.length > 1 && x === not); return x; };
+      set(any(THEMES, shown[0]), any(PATTERNS, shown[1]), Math.random() < 0.5 ? EDGES[0] : any(EDGES.slice(1)));
+    }
+    menu.querySelector(`[data-${Object.keys(d)[0]}="${Object.values(d)[0]}"]`)?.focus();
   });
   return wrap;
 }

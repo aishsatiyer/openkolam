@@ -66,14 +66,19 @@ header.solid::after{opacity:var(--pattern-strength,1)}
 .floorpick{position:relative;display:inline-flex}
 .floorbtn{display:grid;place-items:center;width:44px;height:44px;margin-top:-2px;padding:0;border:1px solid var(--rule);border-radius:10px;background:none;color:var(--flour);cursor:pointer;transition:border-color .15s}
 .floorbtn:hover,.floorbtn[aria-expanded=true]{border-color:color-mix(in srgb,var(--flour) 45%,transparent)}
-.floormenu{position:absolute;z-index:31;top:calc(100% + 6px);right:0;display:flex;flex-direction:column;width:min(260px,calc(100vw - 24px));max-height:min(70vh,560px);overflow:auto;padding:6px;background:var(--deep);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.floormenu{position:absolute;z-index:31;top:calc(100% + 6px);right:0;display:flex;flex-direction:column;width:min(330px,calc(100vw - 24px));max-height:min(78vh,640px);overflow:auto;padding:12px 14px 10px;background:var(--deep);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .floormenu[hidden]{display:none}
-.floormenu p{margin:6px 12px 4px;font-size:13px;color:var(--soft)}
-.floormenu button{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:none;font:inherit;font-size:15px;color:var(--soft);text-align:left;cursor:pointer}
-.floormenu button svg{color:var(--flour);flex:none}
-.floormenu button:hover{color:var(--flour);background:color-mix(in srgb,var(--flour) 8%,transparent)}
-.floormenu button[aria-checked=true]{color:var(--flour);background:color-mix(in srgb,var(--flour) 12%,transparent)}
-.floormenu a{margin:4px 0 2px;padding:10px 12px;font-size:14px;color:var(--soft);text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
+.floormenu p{margin:12px 0 6px;font-size:13px;color:var(--soft)}
+.floormenu .row{display:flex;flex-wrap:wrap;gap:6px}
+.floormenu .surprise{align-self:flex-start;padding:4px 0;background:none;border:0;font:inherit;font-size:15px;color:var(--flour);cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
+.floormenu .dot{display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none;color:var(--flour);cursor:pointer;outline:2px solid transparent;outline-offset:1px}
+.floormenu .tile{width:44px;height:30px;padding:0;border:1px solid var(--rule);border-radius:7px;cursor:pointer;outline:2px solid transparent;outline-offset:2px}
+.floormenu .dot:hover,.floormenu .tile:hover{outline-color:color-mix(in srgb,var(--flour) 40%,transparent)}
+.floormenu .dot[aria-pressed=true],.floormenu .tile[aria-pressed=true]{outline-color:var(--flour)}
+.floormenu .word{padding:4px 8px 4px 0;background:none;border:0;font:inherit;font-size:14px;color:var(--soft);cursor:pointer}
+.floormenu .word:hover,.floormenu .word[aria-pressed=true]{color:var(--flour)}
+.floormenu .word[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
+.floormenu a{margin-top:14px;font-size:14px;color:var(--soft);text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
 .floormenu a:hover{color:var(--flour)}
 .menubtn:hover,.menubtn[aria-expanded=true]{border-color:color-mix(in srgb,var(--flour) 45%,transparent)}
 .menubtn svg{color:var(--soft);transition:transform .15s}
