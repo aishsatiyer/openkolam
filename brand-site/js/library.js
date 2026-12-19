@@ -56,15 +56,18 @@ const matches = (k) => {
 // Every kolam in the order the page shows them, each with its group: [{ k, group }].
 let ordered = [];
 // Builds one card; set by build() once the library has loaded.
-let card = null, drawn = null;
+let card = null, unit = null, drawn = null;
 
 /** Show the kolams that pass the filters, one page of them, and the page numbers. Only the
  *  page on show is built: a few dozen cards, not the whole library. */
 function apply() {
   const hits = ordered.filter((o) => matches(o.k));
-  const pages = Math.max(1, Math.ceil(hits.length / PER));
+  // Kolams next to each other on the same dots are ways of one kolam: one card, its ways inside.
+  const units = [];
+  for (const o of hits) { const u = units.at(-1); if (u && u.run === o.run) u.kids.push(o.k); else units.push({ ...o, kids: [] }); }
+  const pages = Math.max(1, Math.ceil(units.length / PER));
   page = Math.min(Math.max(1, page), pages);
-  const from = (page - 1) * PER, on = hits.slice(from, from + PER);
+  const from = (page - 1) * PER, on = units.slice(from, from + PER);
   const host = $("#groups");
   for (const a of $$("#groups a")) { drawn?.unobserve(a); a._view?.stop(); }
   host.textContent = "";
@@ -76,10 +79,10 @@ function apply() {
       sec.innerHTML = `<h2>${o.group.title}<span>${o.group.all}${o.group.items.length}</span></h2><div class="grid"></div>`;
       host.append(sec);
     }
-    $(".grid", sec).append(card(o.k));
+    $(".grid", sec).append(unit(o));
   }
-  const of = hits.length === list.length ? `${list.length} kolams` : `${hits.length} of ${list.length}`;
-  $("#shown").textContent = pages > 1 ? `${from + 1}–${from + on.length} of ${hits.length === list.length ? list.length + " kolams" : hits.length + " found"}` : of;
+  const kolams = hits.length === list.length ? `${list.length} kolams` : `${hits.length} of ${list.length} kolams`;
+  $("#shown").textContent = pages > 1 ? `${from + 1}–${from + on.length} of ${units.length}, ${kolams}` : `${units.length} kinds, ${kolams}`;
   drawPages(pages);
   const url = new URL(location.href);
   if (page > 1) url.searchParams.set("page", page); else url.searchParams.delete("page");
@@ -196,6 +199,9 @@ function build(data) {
   for (const n of [...new Set(base.filter((k) => !k.easy && !k.shape).map((k) => k.n))]) groups.push([`${n} × ${n}`, base.filter((k) => !k.easy && !k.shape && k.n === n), n === 3 ? "all " : ""]);
   drawn = drawIO;
   ordered = groups.flatMap(([title, items, all]) => { const group = { title, items, all }; return items.map((k) => ({ k, group })); });
+  // Runs: kolams one after another (by number) in a group, on the same dots.
+  const dotsOf = (k) => [k.shape || "", k.w ?? k.n, k.h ?? k.n, k.set || ""].join("|");
+  ordered.forEach((o, i) => { const p = ordered[i - 1]; o.run = p && p.group === o.group && p.k.id + 1 === o.k.id && dotsOf(p.k) === dotsOf(o.k) ? p.run : i; });
   card = (k) => {
       const a = document.createElement("a");
       a.href = `index.html#k-${k.id}`;
@@ -206,13 +212,36 @@ function build(data) {
       drawIO.observe(a);
       return a;
   };
+  // One kind of kolam: its first card, and its other ways, opened in place.
+  unit = (o) => {
+    const a = card(o.k);
+    if (!o.kids.length) return a;
+    const box = document.createElement("div");
+    box.className = "unit";
+    const b = document.createElement("button");
+    b.className = "ways";
+    const n = o.kids.length + 1;
+    const label = () => (b.getAttribute("aria-expanded") === "true" ? "Fewer" : `${n} ways`);
+    b.setAttribute("aria-expanded", "false");
+    b.setAttribute("aria-label", `${n} ways of Nº ${o.k.id}: show them`);
+    b.textContent = label();
+    b.addEventListener("click", () => {
+      const open = b.getAttribute("aria-expanded") !== "true";
+      b.setAttribute("aria-expanded", String(open));
+      b.textContent = label();
+      if (open) box.after(...o.kids.map((k) => { const c = card(k); c.classList.add("way"); return c; }));
+      else { let x = box.nextElementSibling; while (x?.classList.contains("way")) { const y = x.nextElementSibling; drawn?.unobserve(x); x._view?.stop(); x.remove(); x = y; } }
+    });
+    box.append(a, b);
+    return box;
+  };
   apply();
   // Open where the visitor's level begins: a few kolams drawn, the diamonds; many, the big grids.
   const at = { some: "1·3·5·3·1", many: "7 × 7" }[getLevel()];
   const first = at && !location.hash && !location.search.includes("page=") ? ordered.filter((o) => matches(o.k)).findIndex((o) => o.group.title === at) : -1;
   if (first >= 0) {
     // Turn to the page where that group starts, then bring it into view.
-    page = Math.floor(first / PER) + 1;
+    page = Math.floor(new Set(ordered.filter((o) => matches(o.k)).slice(0, first).map((o) => o.run)).size / PER) + 1;
     apply();
     const sec = $(`#groups [data-group="${at}"]`);
     if (sec) scrollTo({ top: sec.getBoundingClientRect().top + scrollY - 110 });
