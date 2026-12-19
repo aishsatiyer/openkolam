@@ -1,5 +1,6 @@
 import { wordmarkSVG } from "./wordmark.js";
 import { createGrid, emptyState, trace, pathD } from "./kolam-engine.js";
+import { RANGOLI_SETS } from "./powder.js";
 
 // ---- Floors ----------------------------------------------------------------------
 // bg: the floor. ink: the flour line and text. accent: selected controls and petals.
@@ -628,6 +629,17 @@ export const MEDIA = [
 ];
 export let MEDIUM = MEDIA.find((m) => m.id === pick.medium) || MEDIA[0];
 
+// Rangoli colours: a different set for each kolam (mix), one of the sets, or the visitor's own.
+const HEX = /^#[0-9a-f]{6}$/i;
+export const MINE_MAX = 9;
+export let MINE = Array.isArray(pick.mine) && pick.mine.filter((c) => HEX.test(c)).length >= 2 ? pick.mine.filter((c) => HEX.test(c)).slice(0, MINE_MAX) : ["#1c2f80", "#d6336c", "#f59f00", "#2b9a66"];
+export const PALETTES = [{ id: "mix", name: "Each kolam its own", note: "A different set of colours for every kolam" }, ...RANGOLI_SETS, { id: "mine", name: "Your own", note: "The colours you choose below" }];
+export let PALETTE = PALETTES.some((p) => p.id === pick.palette) ? pick.palette : "mix";
+/** The colours rangoli is filled with, middle outward; null for a different set per kolam. */
+export const paletteColours = (id = PALETTE) => (id === "mine" ? MINE.slice() : RANGOLI_SETS.find((p) => p.id === id)?.colours || null);
+/** Choose the rangoli colours (and, for "mine", what they are), and remember them. */
+export function setPalette(id, mine) { PALETTE = id; if (mine) MINE = mine.filter((c) => HEX.test(c)).slice(0, MINE_MAX); remember(); }
+
 /** CSS background layers for a floor: the edge over the repeating background. box is a preview's size; leave it out for the page. */
 export function layers(theme, pattern, edge, box) {
   const e = box ? edgeLayer(theme, edge, { ...box, k: 0.5 }) : edgeLayer(theme, edge, { w: innerWidth, h: innerHeight, fixed: true });
@@ -681,7 +693,7 @@ let shownCSS = "";
 /** Put a floor, a background and an edge on the page (and remember them when save is set). */
 let shown = [THEME, PATTERN, EDGE];
 function remember(theme = shown[0], pattern = shown[1], edge = shown[2]) {
-  try { localStorage.setItem(KEY, JSON.stringify({ theme: theme.id, pattern: pattern.id, edge: edge.id, medium: MEDIUM.id })); } catch {}
+  try { localStorage.setItem(KEY, JSON.stringify({ theme: theme.id, pattern: pattern.id, edge: edge.id, medium: MEDIUM.id, palette: PALETTE, mine: MINE })); } catch {}
 }
 /** Choose the medium kolams are drawn in, and remember it. */
 export function setMedium(m) { MEDIUM = m; remember(); }
@@ -736,6 +748,7 @@ export const kolamFor = (t) => ({
   sparkle: !t.light,
   medium: MEDIUM.id,
   semman: t.light ? "#b5432a" : "#e8703f",
+  palette: paletteColours(),
 });
 export const KOLAM = kolamFor(THEME);
 

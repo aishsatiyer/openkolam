@@ -1,7 +1,7 @@
 // Pick a floor, a background and an edge; every page reads the choice from theme.js.
 import { KolamView } from "./kolam-render.js";
 import { loadLibrary, modelFor } from "./lib-data.js";
-import { THEMES, PATTERNS, EDGES, MEDIA, THEME, PATTERN, EDGE, MEDIUM, applyTheme, setMedium, layers, kolamFor, mountWordmark, LEVELS, getLevel, setLevel } from "./theme.js";
+import { THEMES, PATTERNS, EDGES, MEDIA, THEME, PATTERN, EDGE, MEDIUM, applyTheme, setMedium, PALETTES, PALETTE, MINE, MINE_MAX, setPalette, paletteColours, layers, kolamFor, mountWordmark, LEVELS, getLevel, setLevel } from "./theme.js";
 
 mountWordmark();
 const $ = (s) => document.querySelector(s);
@@ -34,7 +34,7 @@ async function build() {
     floors.append(b);
     floorSw.push([t, sw]);
     new KolamView(sw, { ...kolamFor(t), ornament: false, texture: false, stroke: 0.2, dotR: 0.18, pad: 1.6, label: `A kolam on the ${t.name} floor` }).setModel(model);
-    b.addEventListener("click", () => { theme = t; press(floors, b); save(); paint(); drawMedia(); });
+    b.addEventListener("click", () => { theme = t; press(floors, b); save(); paint(); drawMedia(); drawPals(); });
   }
 
   // Media: the same kolam drawn in each, on the chosen floor.
@@ -47,6 +47,62 @@ async function build() {
   }
   const drawMedia = () => { for (const [m, sw] of medViews) { sw.replaceChildren(); sw.style.background = theme.bg; new KolamView(sw, { ...kolamFor(theme), medium: m.id, ornament: false, stroke: 0.2, dotR: 0.17, pad: 1.4, label: `A kolam in ${m.name}` }).setModel(model); } };
   drawMedia();
+
+  // Rangoli colours: the same kolam filled with each set, and a maker for your own.
+  const pals = $("#palettes"), palViews = [];
+  const drawPal = (p, sw) => { sw.replaceChildren(); sw.style.background = theme.bg; new KolamView(sw, { ...kolamFor(theme), medium: "rangoli", palette: paletteColours(p.id), ornament: false, stroke: 0.2, dotR: 0.17, pad: 1.4, label: `A rangoli in ${p.name}` }).setModel(model); };
+  for (const p of PALETTES) {
+    const b = choice(p.name, p.note || "", p.id === PALETTE);
+    pals.append(b);
+    palViews.push([p, b.querySelector(".swatch"), b]);
+    b.addEventListener("click", () => { setPalette(p.id); press(pals, b); drawMedia(); });
+  }
+  const drawPals = () => { for (const [p, sw] of palViews) drawPal(p, sw); };
+  drawPals();
+  const ownCard = palViews.find(([p]) => p.id === "mine");
+  // Changing your own colours puts them in use.
+  let colours = MINE.slice(), queued = 0;
+  const useMine = () => {
+    setPalette("mine", colours);
+    press(pals, ownCard[2]);
+    cancelAnimationFrame(queued);
+    queued = requestAnimationFrame(() => { drawPal(ownCard[0], ownCard[1]); drawMedia(); });
+  };
+  const mine = $("#mine");
+  const where = (i, n) => (i === 0 ? "middle" : i === n - 1 ? "edge" : "");
+  const drawMine = () => {
+    mine.replaceChildren();
+    colours.forEach((c, i) => {
+      const d = document.createElement("span");
+      d.className = "dab";
+      d.innerHTML = `<input type="color" value="${c}" aria-label="Colour ${i + 1} of ${colours.length}${where(i, colours.length) ? ", " + where(i, colours.length) : ""}"><span>${where(i, colours.length) || i + 1}</span>`;
+      const inp = d.querySelector("input");
+      inp.addEventListener("input", () => { colours[i] = inp.value; useMine(); });
+      if (colours.length > 2) {
+        const out = document.createElement("button");
+        out.textContent = "Take out";
+        out.setAttribute("aria-label", `Take out colour ${i + 1}`);
+        out.addEventListener("click", () => { colours.splice(i, 1); drawMine(); useMine(); });
+        d.append(out);
+      }
+      mine.append(d);
+    });
+    if (colours.length < MINE_MAX) {
+      const add = document.createElement("button");
+      add.className = "addc";
+      add.textContent = "Add a colour";
+      add.addEventListener("click", () => {
+        // A new colour after the last: a lighter turn of it, to start from.
+        const last = colours.at(-1), n = parseInt(last.slice(1), 16), mix = (v) => Math.round(v + (255 - v) * 0.35);
+        colours.push("#" + [n >> 16, (n >> 8) & 255, n & 255].map((v) => mix(v).toString(16).padStart(2, "0")).join(""));
+        drawMine();
+        useMine();
+        mine.querySelectorAll("input").item(colours.length - 1)?.focus();
+      });
+      mine.append(add);
+    }
+  };
+  drawMine();
 
   // Backgrounds on their own, on the chosen floor.
   // Backgrounds, grouped by what they come from.

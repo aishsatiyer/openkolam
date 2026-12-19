@@ -6,7 +6,7 @@ import { lessonOf } from "./lessons.js";
 import { isRadial } from "./kolam-radial.js";
 import { isPadi } from "./kolam-padi.js";
 import { measure, levelDots, duration } from "./difficulty.js";
-import { KOLAM, MEDIA, MEDIUM, setMedium, mountWordmark, setKolamLinks, getLevel, setLevel, SMALL, thin } from "./theme.js";
+import { KOLAM, MEDIA, MEDIUM, PALETTES, PALETTE, setPalette, paletteColours, setMedium, mountWordmark, setKolamLinks, getLevel, setLevel, SMALL, thin } from "./theme.js";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -215,12 +215,42 @@ for (const m of MEDIA) {
   b.textContent = m.name;
   styleMenu.append(b);
 }
-const syncStyle = () => { for (const b of styleMenu.children) b.setAttribute("aria-checked", String(b.dataset.m === view.opts.medium)); showStyle(); };
+// While the kolam is in Rangoli, its colours are chosen here too; your own are made in Themes.
+const palHead = document.createElement("p");
+palHead.className = "menuhead";
+palHead.textContent = "Rangoli colours";
+styleMenu.append(palHead);
+for (const p of PALETTES) {
+  const b = document.createElement("button");
+  b.setAttribute("role", "menuitemradio");
+  b.dataset.pal = p.id;
+  b.textContent = p.name;
+  styleMenu.append(b);
+}
+const makeOwn = document.createElement("a");
+makeOwn.href = "themes.html#rangoli";
+makeOwn.textContent = "Make your own colours";
+styleMenu.append(makeOwn);
+let palNow = PALETTE;
+const syncStyle = () => {
+  const rangoli = view.opts.medium === "rangoli";
+  for (const b of styleMenu.querySelectorAll("[data-m]")) b.setAttribute("aria-checked", String(b.dataset.m === view.opts.medium));
+  for (const b of styleMenu.querySelectorAll("[data-pal]")) { b.hidden = !rangoli; b.setAttribute("aria-checked", String(b.dataset.pal === palNow)); }
+  palHead.hidden = makeOwn.hidden = !rangoli;
+  showStyle();
+};
 const closeStyles = () => { styleMenu.hidden = true; styleBtn.setAttribute("aria-expanded", "false"); };
 styleBtn.addEventListener("click", (e) => { e.stopPropagation(); styleMenu.hidden = !styleMenu.hidden; styleBtn.setAttribute("aria-expanded", String(!styleMenu.hidden)); });
 styleMenu.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
+  if (b.dataset.pal) {
+    palNow = b.dataset.pal;
+    setPalette(palNow);
+    view.opts.palette = paletteColours(palNow);
+    syncStyle();
+    return view.draw();
+  }
   const m = MEDIA.find((x) => x.id === b.dataset.m);
   view.opts.medium = m.id;
   setMedium(m);

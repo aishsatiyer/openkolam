@@ -5,11 +5,13 @@
 //
 // Units are the kolam's own: two between neighbouring dots.
 
-export const RANGOLI_PALETTES = [
-  ["#9e1b32", "#d6336c", "#ef6c1a", "#f59f00", "#ffd43b", "#ef6c1a", "#d6336c"],
-  ["#1c2f80", "#2b5fc9", "#1098ad", "#2b9a66", "#82c91e", "#2b9a66", "#1098ad"],
-  ["#5f1e6e", "#9c36b5", "#d6336c", "#f783ac", "#ffc9de", "#f783ac", "#d6336c"],
+// Colour sets, listed from the middle of the kolam outward; the last colour carries on to the edge.
+export const RANGOLI_SETS = [
+  { id: "marigold", name: "Marigold", colours: ["#9e1b32", "#d6336c", "#ef6c1a", "#f59f00", "#ffd43b", "#ef6c1a", "#d6336c"] },
+  { id: "peacock", name: "Peacock", colours: ["#1c2f80", "#2b5fc9", "#1098ad", "#2b9a66", "#82c91e", "#2b9a66", "#1098ad"] },
+  { id: "lotus", name: "Lotus", colours: ["#5f1e6e", "#9c36b5", "#d6336c", "#f783ac", "#ffc9de", "#f783ac", "#d6336c"] },
 ];
+export const RANGOLI_PALETTES = RANGOLI_SETS.map((p) => p.colours);
 
 /** Add the powder filter to defs. el(tag, attrs, parent) makes an SVG element. */
 export function powderFilter(el, defs, id, seed = 5) {

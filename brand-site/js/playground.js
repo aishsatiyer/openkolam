@@ -5,7 +5,7 @@
 // Units: neighbouring dots are 2 apart and the middle of the floor is (0, 0), so a dot on the grid
 // sits at (2u, 2v). The engine's grid (see createGrid with cells) is built from the dots as they are.
 import { createGrid, emptyState, trace, computeOrbits, flipOrbit, pathD } from "./kolam-engine.js";
-import { FLOUR, HI, LOOPS, THEME, MEDIUM, mountWordmark } from "./theme.js";
+import { FLOUR, HI, LOOPS, THEME, MEDIUM, paletteColours, mountWordmark } from "./theme.js";
 import { powderFilter, rangoliFill, RANGOLI_PALETTES } from "./powder.js";
 
 mountWordmark();
@@ -190,7 +190,7 @@ function rangoli(st) {
   const cx = S.dots.reduce((a, d) => a + d.x, 0) / S.dots.length, cy = S.dots.reduce((a, d) => a + d.y, 0) / S.dots.length;
   rangoliFill(svgEl, L.fill, {
     dots: S.dots.map((d) => [d.x, d.y]), cx, cy, loops: loopsOf(st), loopTransform: `translate(${S.off.x} ${S.off.y})`,
-    filter: "powder", clipId: "inside", pal: RANGOLI_PALETTES[S.dots.length % RANGOLI_PALETTES.length],
+    filter: "powder", clipId: "inside", pal: paletteColours() || RANGOLI_PALETTES[S.dots.length % RANGOLI_PALETTES.length],
   });
 }
 const dOf = (pts) => "M" + pts.map((p) => p.x.toFixed(2) + " " + p.y.toFixed(2)).join("L");

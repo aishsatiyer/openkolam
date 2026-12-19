@@ -52,6 +52,15 @@ h2+#patterns h3:first-child{margin-top:0}
 .hint{margin:-8px 0 16px;color:var(--soft);font-size:15px}
 .levels{display:flex;gap:6px;flex-wrap:wrap}
 .note a{color:var(--flour)}
+.mine{display:flex;flex-wrap:wrap;gap:20px 18px;align-items:flex-start}
+.dab{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:var(--soft)}
+.dab input{width:52px;height:52px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;outline:1px solid var(--rule);outline-offset:3px}
+.dab input::-webkit-color-swatch-wrapper{padding:0}
+.dab input::-webkit-color-swatch{border:0;border-radius:50%}
+.dab input::-moz-color-swatch{border:0;border-radius:50%}
+.dab button,.addc{background:none;border:0;padding:0;font:inherit;font-size:13px;color:var(--soft);cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
+.dab button:hover,.addc:hover{color:var(--flour)}
+.addc{align-self:center;height:52px;font-size:15px}
 </style>
 </head>
 <body>
@@ -82,6 +91,12 @@ h2+#patterns h3:first-child{margin-top:0}
 
   <h2>Drawn in</h2>
   <div class="grid" id="media" role="group" aria-label="What the kolam is drawn in"></div>
+
+  <h2 id="rangoli">Rangoli colours</h2>
+  <p class="hint">For kolams drawn in Rangoli. The colours fill from the middle outward, and the last one carries on to the edge.</p>
+  <div class="grid" id="palettes" role="group" aria-label="Rangoli colours"></div>
+  <h3>Your own colours</h3>
+  <div class="mine" id="mine"></div>
 
   <h2>Background</h2>
   <div id="patterns" role="group" aria-label="Background design"></div>

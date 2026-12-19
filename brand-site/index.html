@@ -63,6 +63,10 @@ main{position:relative;display:flex;flex-direction:column;min-height:0;padding:4
 #style::after{content:"";display:inline-block;width:5px;height:5px;margin-left:8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
 .stylemenu{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:10;display:flex;flex-direction:column;min-width:180px;padding:6px 0;background:var(--deep,#2b1712);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .stylemenu[hidden]{display:none}
+.stylemenu [hidden]{display:none}
+.stylemenu .menuhead{margin:8px 18px 2px;padding-top:10px;border-top:1px solid var(--rule);font-size:13px;color:var(--soft)}
+.stylemenu a{padding:9px 18px;font-size:14px;color:var(--soft);text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
+.stylemenu a:hover{color:var(--flour)}
 .stylemenu button{background:none;border:0;font:inherit;text-align:left;padding:9px 18px;color:var(--soft);cursor:pointer}
 .stylemenu button:hover,.stylemenu button[aria-checked=true]{color:var(--flour)}
 .stylemenu button[aria-checked=true]::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin:0 9px 2px -14px}

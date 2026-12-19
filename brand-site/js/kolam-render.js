@@ -287,7 +287,7 @@ export class KolamView {
       dots: grid.dots, cx: grid.W / 2, cy: grid.H / 2,
       loops: t.loops.map((l) => l.d || pathD(l.points, o.smooth === false ? "straight" : o.style)),
       filter: o.texture !== false ? `powder${this.id}` : null, clipId: `inside${this.id}`,
-      pal: RANGOLI_PALETTES[h % RANGOLI_PALETTES.length],
+      pal: o.palette?.length ? o.palette : RANGOLI_PALETTES[h % RANGOLI_PALETTES.length],
     });
   }
 
