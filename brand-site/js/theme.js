@@ -778,6 +778,30 @@ export function setKolamLinks(hash) {
   for (const a of document.querySelectorAll("[data-nav=use]")) a.href = "use.html" + hash;
 }
 
+// ---- The floor switch, next to Menu ---------------------------------------------------
+const swatch = (t, size = 22) => `<svg viewBox="0 0 22 22" width="${size}" height="${size}" aria-hidden="true"><clipPath id="sw-${t.id}-${size}"><circle cx="11" cy="11" r="10"/></clipPath><g clip-path="url(#sw-${t.id}-${size})"><rect width="22" height="22" fill="${t.bg}"/><path d="M22 0V22H0Z" fill="${t.ink}"/></g><circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1"/></svg>`;
+function floorPicker() {
+  const wrap = document.createElement("span");
+  wrap.className = "floorpick";
+  const cur = shown[0];
+  wrap.innerHTML = `<button class="floorbtn" aria-haspopup="true" aria-expanded="false" aria-label="Floor: ${cur.name}. Change it" title="Floor: ${cur.name}">${swatch(cur)}</button>
+    <div class="floormenu" role="menu" hidden><p>The floor</p>${THEMES.map((t) => `<button role="menuitemradio" aria-checked="${t.id === cur.id}" data-floor="${t.id}">${swatch(t, 18)}<span>${t.name}</span></button>`).join("")}<a href="themes.html">More in Themes: patterns, edges, the flour</a></div>`;
+  const btn = wrap.querySelector(".floorbtn"), menu = wrap.querySelector(".floormenu");
+  const shut = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+  btn.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); document.querySelector("header")?.classList.remove("menu-open"); });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".floorpick")) shut(); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { shut(); btn.focus(); } });
+  menu.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-floor]");
+    if (!b) return;
+    const t = THEMES.find((x) => x.id === b.dataset.floor);
+    // Save it and load the page again, so every kolam on it is drawn on the new floor.
+    applyTheme(t, shown[1], shown[2], { save: true });
+    location.reload();
+  });
+  return wrap;
+}
+
 // ---- The header: pinned at the top, the links behind a Menu button -----------------
 function wireNav(brand) {
   const head = document.querySelector("header"), css = document.documentElement.style;
@@ -790,7 +814,11 @@ function wireNav(brand) {
     nav.id ||= "site-menu";
     mb.setAttribute("aria-controls", nav.id);
     mb.innerHTML = `Menu<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-    nav.before(mb);
+    // Beside Menu: the floor, as a circle half floor and half flour. It opens a quick choice of floors.
+    const side = document.createElement("span");
+    side.className = "headside";
+    nav.before(side);
+    side.append(floorPicker(), mb);
     const shut = () => { head.classList.remove("menu-open"); mb.setAttribute("aria-expanded", "false"); };
     mb.addEventListener("click", () => mb.setAttribute("aria-expanded", String(head.classList.toggle("menu-open"))));
     document.addEventListener("click", (e) => { if (!e.target.closest(".menubtn") && !e.target.closest("header nav")) shut(); });
