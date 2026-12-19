@@ -10,10 +10,17 @@ import { nextLesson, learned } from "./lessons.js";
 // New to kolam: the library points to the first lesson; part way through, to the next one.
 {
   const l = nextLesson(), el = document.getElementById("start");
-  if (l) {
-    el.innerHTML = learned().size
+  const done = learned();
+  if (!done.has("pulli") && !done.size) {
+    el.innerHTML = `New to kolam? <a href="playground.html#pulli">Start with lesson 0</a>, placing the pulli.`;
+    el.hidden = false;
+  } else if (!done.has("pulli")) {
+    el.innerHTML = `Next lesson: <a href="playground.html#pulli">0, placing the pulli</a>.`;
+    el.hidden = false;
+  } else if (l) {
+    el.innerHTML = done.size > 1
       ? `Next lesson: <a href="learn.html#k-${l.id}">${l.n}, ${l.name.toLowerCase()}</a>.`
-      : `New to kolam? <a href="learn.html#k-${l.id}">Start with lesson 1</a>, one dot.`;
+      : `Pulli done. <a href="learn.html#k-${l.id}">Lesson 1</a>, one dot.`;
     el.hidden = false;
   }
 }
