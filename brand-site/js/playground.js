@@ -13,6 +13,7 @@ import { createGrid, emptyState, trace, computeOrbits, pathD } from "./kolam-eng
 import { FLOUR, HI, LOOPS, THEME, MEDIUM, mountWordmark } from "./theme.js";
 import { powderFilter } from "./powder.js";
 import { kolamFromHash } from "./lib-data.js";
+import { LESSONS, learned, markLearned } from "./lessons.js";
 
 mountWordmark();
 const $ = (s, r = document) => r.querySelector(s);
@@ -70,7 +71,7 @@ const defs = svgEl("defs", {}, board);
 // Where the line has been drawn: the clean kolam shows only inside this.
 const seen = svgEl("mask", { id: "seen", maskUnits: "userSpaceOnUse", x: -500, y: -500, width: 1000, height: 1000 }, defs);
 const L = {};
-for (const k of ["fill", "guide", "path", "kolam", "ties", "ink", "marks", "dots"]) L[k] = svgEl("g", { class: k }, board);
+for (const k of ["fill", "guide", "ghost", "path", "kolam", "ties", "ink", "marks", "dots"]) L[k] = svgEl("g", { class: k }, board);
 L.kolam.setAttribute("mask", "url(#seen)");
 let U = { x: 4, y: 4 }; // how many steps from the middle fit each way
 let span = 0; // a kolam opened from the library may need more room than the usual floor
@@ -318,7 +319,8 @@ function drawFills(st) {
 
 // ---- Render -----------------------------------------------------------------------------
 let drawing = null; // the pen stroke being drawn
-function render() {
+function render() { draw(); if (lesson) lessonCheck(); }
+function draw() {
   for (const k of ["fill", "guide", "path", "kolam", "ties", "ink", "marks"]) L[k].replaceChildren();
   if (S.dots.length) { const xs = S.dots.map((d) => d.x), ys = S.dots.map((d) => d.y), r = $("#colour"); r.setAttribute("x1", Math.min(...xs) - 1); r.setAttribute("y1", Math.max(...ys) + 1); r.setAttribute("x2", Math.max(...xs) + 1); r.setAttribute("y2", Math.min(...ys) - 1); }
   drawDots();
@@ -671,7 +673,7 @@ function link() {
   const fills = S.fills.map((f) => `${f.x}_${f.y}_${f.c.slice(1)}`).join(",");
   return "d=" + dots + "~" + b.toString(16) + (fills ? ";f=" + fills : "");
 }
-function keepLink() { const h = link(); history.replaceState(null, "", h ? "#" + h : location.pathname + location.search); }
+function keepLink() { if (lesson) return history.replaceState(null, "", "#learn-" + lesson.n); const h = link(); history.replaceState(null, "", h ? "#" + h : location.pathname + location.search); }
 function fromLink() {
   const m = /^#d=([-\d.,]+)(?:~([0-9a-f]+))?(?:;f=([-\d._,0-9a-f]+))?$/i.exec(location.hash);
   if (!m) return;
@@ -711,8 +713,199 @@ async function fromKolam() {
   return true;
 }
 
-fromLink();
-fromKolam();
+
+// ---- Lessons ------------------------------------------------------------------------------
+// Learning happens here, on the same floor with the same tools: a short guide over the floor,
+// a step at a time. Lesson 0 is the pulli (spacing, rows, symmetry); lessons 1 to 12 are kolams
+// from one dot to nine by nine: put the pulli in the rings, then draw the line round them.
+const guide = $("#guide");
+let lesson = null; // { n, name, id, steps, at, target, done }
+const shapeKey = (dots) => {
+  const ps = dots.map(snapPt), x0 = Math.min(...ps.map((p) => p.x)), y0 = Math.min(...ps.map((p) => p.y));
+  return [...new Set(ps.map((p) => pkey({ x: p.x - x0, y: p.y - y0 })))].sort().join(";");
+};
+/** A kolam from the library as it sits in the middle of this floor: its dots, its gaps, its line. */
+function placeKolam(k) {
+  const g = createGrid(k.w, k.h, { shape: k.shape });
+  if (!g.dots.every(([x, y]) => x % 2 === 1 && y % 2 === 1)) return null;
+  const st = Uint8Array.from(BigInt("0x" + k.hex).toString(2).slice(1), Number);
+  const cu = Math.round((k.w - 1) / 2), cv = Math.round((k.h - 1) / 2);
+  const at = (x, y) => ({ x: x - 1 - 2 * cu, y: y - 1 - 2 * cv });
+  return {
+    dots: g.dots.map(([x, y]) => at(x, y)),
+    gaps: new Map(g.internal.map((e) => [pkey(at(e.x, e.y)), st[e.index]])),
+    state: st, loops: trace(g, st).loops.map((l) => pathD(l.points, "arc")), shift: at(0, 0), span: Math.max(k.w, k.h),
+  };
+}
+const fresh = () => { S.dots = []; S.ink = []; S.whole.clear(); S.flips.clear(); S.fills = []; S.undo = []; ensureGrid(); };
+const PULLI_STEPS = [
+  {
+    say: "Put five pulli in a row, each the same step from the next. Judge the spacing by eye: nothing snaps yet.",
+    setup() { fresh(); S.snap = false; S.mirror = "none"; },
+    check() {
+      const d = S.dots;
+      if (d.length < 5) return { hint: d.length ? `${d.length} of 5.` : "" };
+      if (d.length > 5) return { hint: "Five is enough: tap a dot to take it away." };
+      // Along the line they make: how far each is off it, and how even the steps are.
+      const cx = d.reduce((a, p) => a + p.x, 0) / 5, cy = d.reduce((a, p) => a + p.y, 0) / 5;
+      let sxx = 0, sxy = 0, syy = 0;
+      for (const p of d) { sxx += (p.x - cx) ** 2; sxy += (p.x - cx) * (p.y - cy); syy += (p.y - cy) ** 2; }
+      const th = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(th), uy = Math.sin(th);
+      const along = d.map((p) => (p.x - cx) * ux + (p.y - cy) * uy).sort((a, b) => a - b);
+      const off = Math.max(...d.map((p) => Math.abs(-(p.x - cx) * uy + (p.y - cy) * ux)));
+      const steps = along.slice(1).map((v, i) => v - along[i]), mean = steps.reduce((a, b) => a + b, 0) / 4;
+      if (off > 0.35 * mean) return { hint: "Nearly: they wander off the line. Tap a dot to take it away and put it again." };
+      const ratio = Math.max(...steps) / Math.min(...steps);
+      if (ratio > 1.3) return { hint: `The steps are uneven: the widest is ${ratio.toFixed(1)} times the narrowest. Move one by taking it away and putting it again.` };
+      return { ok: true, said: "Even and straight: that is the spacing every kolam needs." };
+    },
+  },
+  {
+    say: "Now a square of nine: three rows of three. From here on the dots snap to the grid.",
+    setup() { fresh(); S.snap = true; },
+    check() { return shapeKey(S.dots) === shapeKey(parseSpec("3 × 3")) ? { ok: true, said: "A square of nine." } : { hint: S.dots.length ? `${S.dots.length} of 9.` : "" }; },
+  },
+  {
+    say: "The diamond: rows of 1, 3, 5, 3 and 1, each row centred under the one above.",
+    setup() { fresh(); },
+    check() { return shapeKey(S.dots) === shapeKey(parseSpec("1-3-5-3-1")) ? { ok: true, said: "The diamond, the most loved layout." } : { hint: S.dots.length ? `${S.dots.length} of 13.` : "" }; },
+  },
+  {
+    say: "Symmetry: Mirror four ways is on. Put down a quarter and the rest appear. Make any shape of twelve or more.",
+    setup() { fresh(); S.mirror = "four"; },
+    check() { const s = symmetries(); return S.dots.length >= 12 && s.list.includes("left to right") && s.list.includes("top to bottom") ? { ok: true, said: "The same every way: a kolam drawn on these will be too." } : { hint: S.dots.length ? `${S.dots.length} pulli.` : "" }; },
+  },
+];
+function kolamSteps(t) {
+  return [
+    {
+      say: `Put the ${plural(t.dots.length, "pulli", "pulli")} in the rings.`,
+      ghost: "dots",
+      setup() { fresh(); S.snap = true; S.mirror = "none"; },
+      check() {
+        const want = new Set(t.dots.map(pkey)), have = S.dots.map((d) => pkey(snapPt(d)));
+        const extra = have.filter((k) => !want.has(k)).length, got = have.filter((k) => want.has(k)).length;
+        if (got === want.size && !extra) return { ok: true, said: "All in place." };
+        return { hint: extra ? `${plural(extra, "dot")} outside the rings: tap to take ${extra === 1 ? "it" : "them"} away.` : `${got} of ${want.size}.` };
+      },
+    },
+    {
+      say: "Now draw the line round them with the Pen. The faint line shows the way. Never through a dot.",
+      ghost: "line", tool: "pen",
+      setup() {},
+      check() {
+        if (!S.grid || S.dots.some((d) => !covered(d))) return { hint: "" };
+        const st = stateNow();
+        const wrong = S.grid.internal.filter((e) => t.gaps.get(pkey(gapPos(e))) !== st[e.index]).length;
+        if (!wrong) return { ok: true, said: "That is the kolam." };
+        return { hint: count(st) === 1 ? "One line: a kolam, but not this one. Follow the faint line where it crosses." : `${plural(wrong, "crossing")} not like the faint line yet. Rub out and draw that part again.` };
+      },
+    },
+  ];
+}
+async function startLesson(n) {
+  n = clamp(n, 0, LESSONS.length);
+  const steps = n === 0 ? PULLI_STEPS : null;
+  let target = null;
+  if (n > 0) {
+    const l = LESSONS[n - 1];
+    target = placeKolam(await kolamFromHash("#k-" + l.id));
+    if (!target) return;
+    span = target.span; layout();
+  } else { span = 0; layout(); }
+  lesson = { n, name: n ? LESSONS[n - 1].name : "Placing the pulli", id: n ? LESSONS[n - 1].id : "pulli", steps: steps || kolamSteps(target), at: 0, target, done: false };
+  S.help = { ...S.help, mistakes: true };
+  syncMenus();
+  enterStep();
+}
+function enterStep() {
+  const step = lesson.steps[lesson.at];
+  step.setup();
+  S.tool = "";
+  setTool(step.tool || "pulli");
+  showGuide();
+}
+function lessonCheck() {
+  if (!lesson) return;
+  drawGhost();
+  if (lesson.done) return;
+  const step = lesson.steps[lesson.at], r = step.check();
+  if (r.ok) {
+    if (lesson.at + 1 < lesson.steps.length) {
+      lesson.at++;
+      guideNote(r.said);
+      setTimeout(() => { if (lesson) enterStep(); }, 900);
+    } else {
+      lesson.done = true;
+      markLearned(lesson.id);
+      showGuide(r.said);
+    }
+  } else guideNote(r.hint || "");
+}
+function drawGhost() {
+  L.ghost.replaceChildren();
+  const step = lesson.steps[lesson.at], t = lesson.target;
+  if (!t || lesson.done) return;
+  if (step.ghost === "dots" || step.ghost === "line") for (const d of t.dots) svgEl("circle", { cx: d.x, cy: d.y, r: 0.42, fill: "none", stroke: FLOUR, "stroke-width": 0.05, opacity: step.ghost === "dots" ? 0.6 : 0.18 }, L.ghost);
+  if (step.ghost === "line") {
+    const g = svgEl("g", { transform: `translate(${t.shift.x} ${t.shift.y})` }, L.ghost);
+    for (const d of t.loops) svgEl("path", { d, fill: "none", stroke: FLOUR, "stroke-width": STROKE * 0.7, "stroke-dasharray": "0.25 0.22", "stroke-linecap": "round", opacity: 0.32, class: "way" }, g);
+  }
+}
+const guideNote = (t) => { const el = $("#g-note"); if (el) el.textContent = t; };
+function showGuide(said = "") {
+  guide.hidden = false;
+  document.body.classList.add("learning");
+  const total = LESSONS.length + 1, l = lesson, step = l.steps[l.at];
+  const next = l.n < LESSONS.length ? (l.n === 0 ? LESSONS[0] : LESSONS[l.n]) : null;
+  guide.innerHTML = `<p class="g-kicker">Lesson ${l.n} of ${total - 1}</p><h1>${l.name}</h1>`
+    + (l.done
+      ? `<p class="g-say good">${said} Done.</p><p class="g-act">${next ? `<button data-go="${l.n + 1}">Next: ${next.name.toLowerCase()}</button>` : ""}${l.n ? `<button data-act="fill">Fill it with colour</button>` : ""}<button data-act="free">Carry on freely</button></p>`
+      : `<p class="g-step">Step ${l.at + 1} of ${l.steps.length}</p><p class="g-say">${step.say}</p><p class="g-note" id="g-note" aria-live="polite"></p><p class="g-act">${step.ghost === "line" ? `<button data-act="show">Show me</button>` : ""}<button data-act="skip">Skip this step</button></p>`)
+    + `<details class="g-all"><summary>All lessons</summary><ol start="0">${[{ name: "Placing the pulli", id: "pulli" }, ...LESSONS].map((x, i) => `<li><button data-go="${i}"${i === l.n ? ' aria-current="true"' : ""}>${x.name}</button>${learned().has(x.id) ? " <span>done</span>" : ""}</li>`).join("")}</ol></details>`
+    + `<p class="g-out"><button data-act="leave">Leave the lessons</button></p>`;
+}
+guide.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.go) return startLesson(+b.dataset.go);
+  const a = b.dataset.act;
+  // Skipping the pulli of a kolam puts them down, so the line can be drawn round them.
+  if (a === "skip" && lesson.steps[lesson.at].ghost === "dots") { S.dots = lesson.target.dots.map((d) => ({ ...d })); ensureGrid(); }
+  if (a === "skip") { if (lesson.at + 1 < lesson.steps.length) { lesson.at++; enterStep(); } else { lesson.done = true; showGuide("Skipped."); render(); } }
+  if (a === "show") showMe();
+  if (a === "fill") { setTool("fill"); }
+  if (a === "free" || a === "leave") leaveLessons();
+});
+function showMe() {
+  // The line drawn on by itself over the faint one, once.
+  const t = lesson.target, g = svgEl("g", { transform: `translate(${t.shift.x} ${t.shift.y})` }, L.ghost);
+  for (const d of t.loops) {
+    const p = svgEl("path", { d, fill: "none", stroke: HI, "stroke-width": STROKE * 0.9, "stroke-linecap": "round" }, g), n = p.getTotalLength();
+    p.style.strokeDasharray = `${n} ${n}`; p.style.strokeDashoffset = n;
+    p.animate([{ strokeDashoffset: n }, { strokeDashoffset: 0 }], { duration: reduced ? 1 : Math.min(6000, 600 + n * 90), fill: "forwards" }).finished.then(() => setTimeout(() => g.remove(), 1200));
+  }
+}
+function leaveLessons() {
+  lesson = null;
+  guide.hidden = true;
+  document.body.classList.remove("learning");
+  L.ghost.replaceChildren();
+  span = 0; layout();
+  render();
+}
+function fromLessonLink() {
+  const m = /^#learn(?:-(\d+))?$/.exec(location.hash);
+  if (!m) return false;
+  const done = learned();
+  const n = m[1] != null ? +m[1] : !done.has("pulli") ? 0 : (LESSONS.findIndex((l) => !done.has(l.id)) + 1 || LESSONS.length);
+  startLesson(n);
+  return true;
+}
+
+if (!fromLessonLink()) { fromLink(); fromKolam(); }
+// The Learn link, followed from this page itself.
+addEventListener("hashchange", () => { if (/^#learn/.test(location.hash)) { for (const m of document.querySelectorAll(".menu")) m.hidden = true; fromLessonLink(); } });
 syncMenus();
 for (const b of $$("[data-tool]")) b.setAttribute("aria-pressed", b.dataset.tool === S.tool);
 requestAnimationFrame(render);

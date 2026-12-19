@@ -8,6 +8,9 @@ import { trace, pathD, generate } from "./kolam-engine.js";
 import { FLOUR, HI, LOOPS, mountWordmark, thin } from "./theme.js";
 import { markLearned } from "./lessons.js";
 
+// Lesson 0 is taught in the playground now: this page sends you there.
+location.replace("playground.html#learn-0");
+
 mountWordmark();
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];

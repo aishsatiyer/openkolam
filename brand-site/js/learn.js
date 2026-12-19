@@ -534,8 +534,8 @@ function build(src) {
         if (pct >= 95 && stray < 0.08 && lesson) {
           markLearned(lesson.id);
           const nx = LESSONS[lesson.n];
-          if (nx) goNext(`On to ${nx.name.toLowerCase()}`, () => (location.href = `learn.html#k-${nx.id}`));
-          else goNext("Back to the lessons", () => (location.href = "learn.html"));
+          if (nx) goNext(`On to ${nx.name.toLowerCase()}`, () => (location.href = `playground.html#learn-${nx.n}`));
+          else goNext("Back to the lessons", () => (location.href = "playground.html#learn"));
         }
         $("#y-say").textContent = pct >= 95 && stray < 0.08 ? "You drew it."
           : pct >= 95 ? "All there, but a bit wobbly. Once more."
@@ -595,6 +595,7 @@ function home() {
 
 for (const el of document.querySelectorAll("[data-ic]")) el.outerHTML = icon(el.dataset.ic);
 
-if (!location.hash) home();
+// The lessons in order now live in the playground; this page draws one kolam step by step.
+if (!location.hash) location.replace("playground.html#learn");
 else kolamFromHash().then((src) => { if (src.radial) throw new Error(src.padi ? "this is a padi kolam, drawn in bands of lines, not one line round dots. Open it in the Studio." : "this is a hridaya kamalam, drawn on arms round a centre, not on a grid. Open it in the Studio."); return build(src); }).catch((e) => { $("#panel").textContent = "This kolam could not be read: " + e.message; console.error(e); });
 window.addEventListener("hashchange", () => location.reload());
