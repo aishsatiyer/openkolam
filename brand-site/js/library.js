@@ -12,10 +12,10 @@ import { nextLesson, learned } from "./lessons.js";
   const l = nextLesson(), el = document.getElementById("start");
   const done = learned();
   if (!done.has("pulli") && !done.size) {
-    el.innerHTML = `New to kolam? <a href="playground.html#pulli">Start with lesson 0</a>, placing the pulli.`;
+    el.innerHTML = `New to kolam? <a href="pulli.html">Start with lesson 0</a>, placing the pulli.`;
     el.hidden = false;
   } else if (!done.has("pulli")) {
-    el.innerHTML = `Next lesson: <a href="playground.html#pulli">0, placing the pulli</a>.`;
+    el.innerHTML = `Next lesson: <a href="pulli.html">0, placing the pulli</a>.`;
     el.hidden = false;
   } else if (l) {
     el.innerHTML = done.size > 1

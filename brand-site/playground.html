@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Playground · OpenKolam</title>
-<meta name="description" content="Make your own sikku kolam: put down the pulli, then tie dots or draw the line with your finger, and watch it become one line.">
+<meta name="description" content="Make your own sikku kolam on an open floor: put the pulli down, then drag the line round them with your finger. Switch help on to see mistakes and the right path.">
 <link rel="canonical" href="https://openkolamart.vercel.app/playground.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="OpenKolam">
 <meta property="og:title" content="Kolam playground">
-<meta property="og:description" content="Make your own sikku kolam: put down the pulli, then tie dots or draw the line with your finger, and watch it become one line.">
+<meta property="og:description" content="Make your own sikku kolam on an open floor: put the pulli down, then drag the line round them with your finger. Switch help on to see mistakes and the right path.">
 <meta property="og:url" content="https://openkolamart.vercel.app/playground.html">
 <meta property="og:image" content="https://openkolamart.vercel.app/img/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -24,63 +24,41 @@
 <link rel="modulepreload" href="js/kolam-engine.js">
 <link rel="modulepreload" href="js/theme.js">
 <link rel="modulepreload" href="js/wordmark.js">
-<link rel="modulepreload" href="js/lessons.js">
 <link rel="stylesheet" href="styles.css">
 <style>
-[hidden]{display:none!important}
-.wrap{max-width:var(--maxw);margin:0 auto;padding:var(--top) var(--gut) 64px}
-.play{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
-@media(min-width:920px){.play{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px}.board{position:sticky;top:calc(var(--stick,0px) + 16px)}}
-.board{background:var(--deep);border-radius:22px;padding:clamp(6px,2vw,22px)}
-#board{display:block;width:100%;aspect-ratio:1;max-height:78svh;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
-.kicker{color:var(--soft);margin:6px 0 8px;font-size:16px}
-h1{font-weight:500;font-size:var(--t-h1);line-height:1.04;margin:0 0 16px;letter-spacing:-.01em}
-.lede{font-size:var(--t-lede);color:var(--soft);max-width:600px;margin:0 0 36px}
-.ways{list-style:none;margin:0;padding:0;display:grid;gap:26px;max-width:640px}
-.ways a{display:block;color:var(--flour);text-decoration:none}
-.ways b{display:block;font-weight:500;font-size:clamp(24px,2.8vw,32px);line-height:1.1;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:6px;text-decoration-thickness:1.5px}
-.ways a:hover b{text-decoration-color:currentColor}
-.ways span{display:block;color:var(--soft);font-size:17px;margin-top:6px;max-width:52ch}
-.tabs{display:flex;gap:0 .55em;margin:0 0 18px;font-size:clamp(26px,3vw,36px);font-weight:500;line-height:1.05}
-.tabs button{background:none;border:0;padding:0;font:inherit;color:color-mix(in srgb,var(--flour) 32%,transparent);cursor:pointer}
-.tabs button:hover{color:var(--soft)}
-.tabs button[aria-selected=true]{color:var(--flour)}
-#panel p{font-size:17px;line-height:1.6;margin:0 0 14px;max-width:56ch}
-#panel p.soft{color:var(--soft);font-size:16px}
-.row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 22px;margin:14px 0}
-.row .k{color:var(--soft);font-size:15px;margin-right:-10px}
-.t{background:none;border:0;padding:10px 0;min-height:44px;font:inherit;font-size:15px;color:var(--soft);cursor:pointer}
-.t:hover{color:var(--flour)}
-.t[aria-pressed=true]{color:var(--flour);text-decoration:underline;text-decoration-color:var(--flour);text-underline-offset:6px}
-.t:disabled{opacity:.4;cursor:default}
-.main{font:inherit;font-size:17px;font-weight:500;cursor:pointer;border:0;border-radius:6px;padding:11px 22px;background:var(--flour);color:var(--oxide);text-decoration:none}
-.main:disabled{opacity:.45;cursor:default}
-label.tog{display:inline-flex;align-items:center;gap:8px;font-size:15px;color:var(--soft);cursor:pointer;min-height:44px}
-label.tog input{accent-color:var(--flour);width:16px;height:16px;margin:0}
-.status{font-size:17px;min-height:1.6em;margin:10px 0}
-.status i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:1px}
-.say{min-height:3.2em;font-size:17px;line-height:1.5;margin:8px 0;color:var(--flour)}
-.say.warn{color:var(--no)}
-.say.good{color:var(--ok)}
-.field{display:flex;gap:10px;align-items:center;margin:10px 0}
-.field input{font:500 20px "JetBrains Mono",monospace;background:none;border:0;border-bottom:1.5px solid var(--rule);color:var(--flour);padding:6px 2px;width:12ch}
-.field input:focus{outline:none;border-bottom-color:var(--flour)}
-.picks{display:flex;flex-wrap:wrap;gap:0 18px}
-.picks .t{font-family:"JetBrains Mono",monospace;font-size:14px}
-.track{display:flex;gap:2px;margin:0 0 14px}
-.track span{width:20px;height:20px;background:radial-gradient(circle,color-mix(in srgb,var(--flour) 30%,transparent) 2.5px,transparent 3px)}
-.track span.done{background:radial-gradient(circle,var(--flour) 3px,transparent 3.5px)}
-.track span.cur{background:radial-gradient(circle,var(--hi) 4px,transparent 4.5px)}
-.next{margin:28px 0 0;color:var(--soft);font-size:15px}
-.next a,.next button{color:var(--soft);background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
-.next a:hover,.next button:hover{color:var(--flour)}
-.tie{stroke-linecap:round}
+html,body{height:100%}
+body{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+html[data-nav=rail] body{grid-template-rows:minmax(0,1fr) auto}
+main{position:relative;min-height:0;display:flex;flex-direction:column}
+#board{flex:1;width:100%;min-height:0;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#board.pulli{cursor:copy}#board.line{cursor:crosshair}#board.tie{cursor:pointer}
+.caption{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 10px;margin:4px 16px 10px;min-height:1.6em;font-size:15px;color:var(--soft);text-align:center}
+.caption>*:empty{display:none}
+.caption>*+*::before{content:"·";margin-right:10px}
+#say.good{color:var(--ok)}#say.warn{color:var(--no)}
+.caption button{background:none;border:0;padding:0;font:inherit;color:var(--flour);cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
+.tools{justify-self:center;align-self:end;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 2px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;margin:0 auto 18px;padding:4px 10px;background:var(--deep,#2b1712);border-radius:14px;box-shadow:0 10px 30px rgb(0 0 0 / .28)}
+.tools .sep{height:18px;margin:0 6px}
+@media (max-width:1099px){.navfab{top:calc(14px + env(safe-area-inset-top));bottom:auto;width:46px;height:46px}.navmenu{top:calc(68px + env(safe-area-inset-top));bottom:auto}}
+.pick{position:relative;display:inline-flex}
+.pick>.pill::after{content:"";display:inline-block;position:static;width:5px;height:5px;margin:0 0 0 8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;border-radius:0;background:none;transform:translateY(-2px) rotate(45deg)}
+.menu{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:10;display:flex;flex-direction:column;min-width:220px;max-width:calc(100vw - 24px);padding:8px 0;background:var(--deep,#2b1712);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.menu[hidden]{display:none}
+.menu .h{padding:6px 18px 2px;font-size:13px;color:var(--soft)}
+.menu button,.menu a{background:none;border:0;font:inherit;font-size:15px;text-align:left;padding:9px 18px 9px 32px;color:var(--soft);cursor:pointer;text-decoration:none;white-space:nowrap}
+.menu button:hover,.menu a:hover,.menu button[aria-checked=true]{color:var(--flour)}
+.menu button[aria-checked=true]::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin:0 9px 2px -14px}
+.menu .rows{display:flex;gap:8px;padding:6px 18px}
+.menu input{flex:1;min-width:0;font:15px "JetBrains Mono",monospace;background:none;border:0;border-bottom:1.5px solid var(--rule);color:var(--flour);padding:4px 2px}
+.menu input:focus{outline:none;border-bottom-color:var(--flour)}
+.menu .rows button{padding:4px 0}
+@media (max-width:600px){.menu{position:fixed;left:12px;right:12px;bottom:var(--above,140px);transform:none;min-width:0}.caption{flex-direction:column;align-items:center}.caption>*+*::before{content:none}}
 @keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
 .pulse{animation:pulse 1.1s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.pulse{animation:none}}
 </style>
 </head>
-<body class="reading">
+<body>
 <header>
   <a class="brand" href="library.html" data-wordmark aria-label="OpenKolam"></a>
   <nav aria-label="Main">
@@ -98,24 +76,50 @@ label.tog input{accent-color:var(--flour);width:16px;height:16px;margin:0}
   </nav>
 </header>
 
-<main class="wrap" id="start" hidden>
-  <h1>Playground.</h1>
-  <p class="lede">Make a sikku kolam of your own. Put the pulli down, then make the line: tie dots together, or draw it with your finger. It is a kolam when it is one line.</p>
-  <ul class="ways">
-    <li><a href="#pulli"><b>Learn to put the pulli</b><span>Lesson 0. Even spacing, straight rows, a diamond, a mirror. Five short tries, before any line.</span></a></li>
-    <li><a href="#tell"><b>Tell us the dots</b><span>5 × 5, or rows like 1-3-5-3-1, and they are set out for you.</span></a></li>
-    <li><a href="#own"><b>Put your own</b><span>Tap the dots down yourself, anywhere, any shape.</span></a></li>
-  </ul>
+<main>
+  <svg id="board" role="img" aria-label="The floor: tap to put a dot, then draw the line round the dots"></svg>
+  <p class="caption"><span id="status" aria-live="polite"></span><span id="say" aria-live="polite"></span></p>
 </main>
 
-<main class="wrap play" id="play" hidden>
-  <div class="board"><svg id="board" viewBox="0 0 22 22" role="img" aria-label="The board"></svg></div>
-  <div>
-    <p class="kicker" id="kicker"></p>
-    <div id="panel"></div>
-    <p class="next" id="foot"></p>
-  </div>
-</main>
+<div class="tools" role="toolbar" aria-label="Playground">
+  <span class="group" role="group" aria-label="Tool"><button class="pill" data-tool="pulli" aria-pressed="true">Pulli</button><button class="pill" data-tool="line" aria-pressed="false">Line</button><button class="pill" data-tool="tie" aria-pressed="false">Tie</button></span>
+  <span class="sep" aria-hidden="true"></span>
+  <span class="group"><button class="pill" id="undo">Undo</button><button class="pill" id="clear">Clear</button></span>
+  <span class="sep" aria-hidden="true"></span>
+  <span class="group">
+    <span class="pick"><button class="pill" id="start-btn" aria-haspopup="true" aria-expanded="false">Start from</button>
+      <span class="menu" id="start-menu" hidden>
+        <span class="h">Dots set out for you</span>
+        <span id="presets"></span>
+        <span class="rows"><input id="spec" placeholder="1-3-5-3-1 or 5 × 5" aria-label="Your own rows" autocomplete="off" spellcheck="false"><button id="spec-go">Set</button></span>
+      </span></span>
+    <span class="pick"><button class="pill" id="opt-btn" aria-haspopup="true" aria-expanded="false">Options</button>
+      <span class="menu" id="opt-menu" hidden>
+        <span class="h">Putting the pulli</span>
+        <button data-opt="snap" role="menuitemcheckbox">Snap to the grid</button>
+        <button data-mirror="none" role="menuitemradio">No mirror</button>
+        <button data-mirror="lr" role="menuitemradio">Mirror left and right</button>
+        <button data-mirror="four" role="menuitemradio">Mirror four ways</button>
+        <span class="h">Tying</span>
+        <button data-opt="mirrorTies" role="menuitemcheckbox">Mirror my ties</button>
+        <span class="h">The floor</span>
+        <a href="themes.html">Change the floor and the flour</a>
+      </span></span>
+    <span class="pick"><button class="pill" id="help-btn" aria-haspopup="true" aria-expanded="false">Help</button>
+      <span class="menu" id="help-menu" hidden>
+        <span class="h">Off until you want it</span>
+        <button data-help="mistakes" role="menuitemcheckbox">Show mistakes in red</button>
+        <button data-help="path" role="menuitemcheckbox">Show the right path</button>
+        <button data-help="spacing" role="menuitemcheckbox">Spacing guide</button>
+        <button data-help="symmetry" role="menuitemcheckbox">Symmetry guide</button>
+        <button data-help="colours" role="menuitemcheckbox">A colour for each line</button>
+        <button data-help="join" role="menuitemcheckbox">Show where to join</button>
+        <a href="pulli.html">Lesson 0: placing the pulli</a>
+      </span></span>
+  </span>
+  <span class="sep" aria-hidden="true"></span>
+  <span class="group"><button class="pill" id="tidy">Tidy</button><button class="pill" id="replay">Replay</button><button class="pill" id="share">Share</button></span>
+</div>
 
 <script type="module" src="js/playground.js"></script>
 </body>

@@ -577,7 +577,7 @@ function home() {
   // Lesson 0, before any line: putting the pulli down, in the playground.
   const pulli = done.has("pulli"), li0 = document.createElement("li");
   li0.className = pulli ? "done" : "up";
-  li0.innerHTML = `<a href="playground.html#pulli"><div class="art"></div><div class="cap"><b>0. Placing the pulli</b><small>${pulli ? "Done" : "Start here"}</small></div></a>`;
+  li0.innerHTML = `<a href="pulli.html"><div class="art"></div><div class="cap"><b>0. Placing the pulli</b><small>${pulli ? "Done" : "Start here"}</small></div></a>`;
   $("#path").append(li0);
   const g0 = createGrid(5, 5, { shape: "diamond" });
   new KolamView($(".art", li0), { ...KOLAM, ornament: false, texture: false, showLines: false, dotR: 0.2, pad: 1.2, label: "Placing the pulli" }).setModel({ grid: g0, state: new Uint8Array(g0.internal.length), orbits: [], orbitOf: [] });
