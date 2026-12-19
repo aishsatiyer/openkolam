@@ -71,8 +71,24 @@ const defs = svgEl("defs", {}, board);
 // Where the line has been drawn: the clean kolam shows only inside this.
 const seen = svgEl("mask", { id: "seen", maskUnits: "userSpaceOnUse", x: -500, y: -500, width: 1000, height: 1000 }, defs);
 const L = {};
-for (const k of ["fill", "guide", "ghost", "path", "kolam", "ties", "ink", "live", "marks", "dots"]) L[k] = svgEl("g", { class: k }, board);
+for (const k of ["places", "fill", "guide", "ghost", "path", "kolam", "ties", "ink", "live", "marks", "dots", "aim"]) L[k] = svgEl("g", { class: k }, board);
 L.kolam.setAttribute("mask", "url(#seen)");
+// The places a pulli can go: a faint mark at every point of the grid, one step apart.
+{
+  const pat = svgEl("pattern", { id: "places", patternUnits: "userSpaceOnUse", x: -1, y: -1, width: 2, height: 2 }, defs);
+  svgEl("circle", { cx: 1, cy: 1, r: 0.07, fill: FLOUR, opacity: 0.32 }, pat);
+}
+// Where a pulli will land: shown under the finger (or the mouse) before it is put down.
+const aim = svgEl("circle", { r: 0.26, fill: "none", stroke: FLOUR, "stroke-width": 0.06, opacity: 0, "pointer-events": "none" }, L.aim);
+const aimAt = (p) => {
+  if (!p || S.tool !== "pulli" || !onFloor(p)) return aim.setAttribute("opacity", 0);
+  const q = S.snap ? snapPt(p) : p, taken = dotNear(q, S.snap ? 0.7 : 0.5);
+  aim.setAttribute("cx", q.x); aim.setAttribute("cy", q.y);
+  // Over a pulli already there: a tap takes it away, so the ring goes red-ochre and wider.
+  aim.setAttribute("stroke", taken ? HI : FLOUR);
+  aim.setAttribute("r", taken ? 0.42 : 0.26);
+  aim.setAttribute("opacity", taken ? 0.8 : 0.55);
+};
 let U = { x: 4, y: 4 }; // how many steps from the middle fit each way
 let span = 0; // a kolam opened from the library may need more room than the usual floor
 function layout() {
@@ -334,6 +350,9 @@ let drawing = null; // the pen stroke being drawn
 let live = null; // its podi line, drawn as the finger moves
 function render() { draw(); if (lesson) lessonCheck(); }
 function draw() {
+  L.places.replaceChildren();
+  if (S.tool !== "pulli") aim.setAttribute("opacity", 0);
+  if (S.tool === "pulli" && S.snap) svgEl("rect", { x: -2 * U.x - 1, y: -2 * U.y - 1, width: 4 * U.x + 2, height: 4 * U.y + 2, fill: "url(#places)" }, L.places);
   for (const k of ["fill", "guide", "path", "kolam", "ties", "ink", "marks"]) L[k].replaceChildren();
   if (S.dots.length) { const xs = S.dots.map((d) => d.x), ys = S.dots.map((d) => d.y), r = $("#colour"); r.setAttribute("x1", Math.min(...xs) - 1); r.setAttribute("y1", Math.max(...ys) + 1); r.setAttribute("x2", Math.max(...xs) + 1); r.setAttribute("y2", Math.min(...ys) - 1); }
   drawDots();
@@ -462,13 +481,14 @@ function setGap(e, v) {
 }
 const tools = {
   pulli: (() => {
-    // Tap the floor: a pulli. Keep the finger down and sweep: a row of them, a step apart.
-    // Press a pulli and drag: it moves. Tap a pulli: it goes.
-    let held = null, moved = false, start = null, last = null;
-    const put = (p, slide) => {
+    // Press: a ring shows exactly where the pulli will go; move to change it; let go: it is
+    // there. Keep pressing and sweep: a row, a step apart. Press a pulli and drag: it moves.
+    // Tap a pulli: it goes.
+    let held = null, moved = false, start = null, cur = null, sweeping = false, last = null;
+    const put = (p) => {
       const q = S.snap ? snapPt(p) : p;
       let added = false;
-      for (const r of [q, ...mirrorsOf(q)]) if (onFloor(r) && !S.dots.some((d) => dist(d, r) < (S.snap ? 0.01 : 1.2))) { S.dots.push({ x: r.x, y: r.y, from: slide && S.snap && r === q ? p : null, born: true }); added = true; }
+      for (const r of [q, ...mirrorsOf(q)]) if (onFloor(r) && !S.dots.some((d) => dist(d, r) < (S.snap ? 0.01 : 1.2))) { S.dots.push({ x: r.x, y: r.y, born: true }); added = true; }
       if (added) last = q;
       return added;
     };
@@ -476,22 +496,28 @@ const tools = {
       down(p) {
         if (!onFloor(p)) return;
         remember();
-        held = dotNear(p); moved = false; start = p; last = null;
-        if (!held && put(p, true)) render();
+        held = dotNear(p, S.snap ? 0.7 : 0.5); moved = false; sweeping = false; start = cur = p; last = null;
+        aimAt(p);
       },
       move(p) {
         if (!start) return;
+        cur = p;
         if (held) {
-          if (!moved && dist(p, start) < 0.25) return;
+          if (!moved && dist(p, start) < 0.3) return;
           moved = true;
           held.x = p.x; held.y = p.y;
+          aimAt(null);
           drawDots();
           return;
         }
-        // A sweep: a pulli wherever the finger has come a step from the last one.
-        if (onFloor(p) && (!last || dist(p, last) >= 1.7) && put(p, false)) render();
+        if (!sweeping && dist(p, start) >= 1.4) { sweeping = true; put(start); }
+        if (sweeping) {
+          aimAt(null);
+          if (onFloor(p) && (!last || dist(p, last) >= 1.7) && put(p)) render();
+        } else aimAt(p);
       },
       up() {
+        if (!start) return;
         if (held) {
           if (!moved) {
             const gone = [held, ...mirrorsOf(held).map((q) => dotNear(q, 0.4)).filter(Boolean)];
@@ -499,12 +525,15 @@ const tools = {
           } else {
             const q = S.snap ? snapPt(held) : { x: held.x, y: held.y };
             // Dropped on another pulli or off the floor: it goes back.
-            if (!onFloor(q) || S.dots.some((d) => d !== held && dist(d, q) < (S.snap ? 0.01 : 1.2))) { restore(S.undo.pop()); render(); held = start = null; return; }
-            held.from = { x: held.x, y: held.y }; held.x = q.x; held.y = q.y;
+            if (!onFloor(q) || S.dots.some((d) => d !== held && dist(d, q) < (S.snap ? 0.01 : 1.2))) { restore(S.undo.pop()); render(); held = start = null; aimAt(null); return; }
+            held.x = q.x; held.y = q.y;
           }
           render();
-        }
+        } else if (!sweeping) {
+          if (put(cur)) render(); else S.undo.pop();
+        } else render();
         held = start = last = null;
+        aimAt(cur);
       },
     };
   })(),
@@ -647,7 +676,8 @@ const tools = {
 };
 let pointer = null;
 board.addEventListener("pointerdown", (e) => { closeMenus(); pointer = e.pointerId; try { board.setPointerCapture(e.pointerId); } catch {} tools[S.tool].down?.(toBoard(e)); });
-board.addEventListener("pointermove", (e) => { if (pointer === e.pointerId) tools[S.tool].move?.(toBoard(e)); });
+board.addEventListener("pointermove", (e) => { if (pointer === e.pointerId) tools[S.tool].move?.(toBoard(e)); else if (pointer == null && e.pointerType === "mouse") aimAt(toBoard(e)); });
+board.addEventListener("pointerleave", () => { if (pointer == null) aimAt(null); });
 const lift = (e) => { if (pointer !== e.pointerId) return; pointer = null; tools[S.tool].up?.(); };
 board.addEventListener("pointerup", lift);
 board.addEventListener("pointercancel", lift);
