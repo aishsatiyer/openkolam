@@ -10,7 +10,7 @@
 // sits at (2u, 2v). The engine's grid (createGrid with cells) is built from the dots as they are.
 // Each gap between two dots either crosses (0) or keeps the two loops apart (1): sikku, always.
 import { createGrid, emptyState, trace, computeOrbits, pathD } from "./kolam-engine.js";
-import { FLOUR, HI, LOOPS, THEME, MEDIUM, mountWordmark } from "./theme.js";
+import { FLOUR, HI, LOOPS, THEME, MEDIUM, MEDIA, setMedium, mountWordmark } from "./theme.js";
 import { powderFilter } from "./powder.js";
 import { kolamFromHash } from "./lib-data.js";
 import { LESSONS, learned, markLearned } from "./lessons.js";
@@ -107,9 +107,10 @@ const S = {
   grid: null, off: { x: 0, y: 0 }, key: "", sym: null, undo: [],
   snap: saved.snap ?? true, mirror: saved.mirror || "none", mirrorTies: !!saved.mirrorTies,
   help: { mistakes: false, path: false, spacing: false, symmetry: false, colours: false, join: false, ...(saved.help || {}) },
+  line: /^#[0-9a-f]{6}$/i.test(saved.line) ? saved.line : null, // the line's own colour; null: the podi's
   colour: saved.colour || POWDERS[2][0], mine: Array.isArray(saved.mine) ? saved.mine.filter((c) => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 12) : [],
 };
-const keep = () => { try { localStorage.setItem(SAVE, JSON.stringify({ snap: S.snap, mirror: S.mirror, mirrorTies: S.mirrorTies, help: S.help, colour: S.colour, mine: S.mine })); } catch {} };
+const keep = () => { try { localStorage.setItem(SAVE, JSON.stringify({ snap: S.snap, mirror: S.mirror, mirrorTies: S.mirrorTies, help: S.help, colour: S.colour, line: S.line, mine: S.mine })); } catch {} };
 const snapshot = () => ({ dots: S.dots.map((d) => ({ x: d.x, y: d.y })), ink: S.ink.map((s) => s.map((p) => ({ ...p }))), whole: [...S.whole], flips: [...S.flips], fills: S.fills.map((f) => ({ ...f })) });
 const remember = () => { S.undo.push(snapshot()); if (S.undo.length > 100) S.undo.shift(); };
 const restore = (u) => { S.dots = u.dots; S.ink = u.ink; S.whole = new Set(u.whole); S.flips = new Map(u.flips); S.fills = u.fills; ensureGrid(); };
@@ -208,9 +209,11 @@ function adopt(st) {
 const ring = (p, color = HI, r = 0.45, cls = "") => svgEl("circle", { cx: p.x, cy: p.y, r, fill: "none", stroke: color, "stroke-width": 0.08, class: cls }, L.marks);
 const dOf = (pts) => "M" + pts.map((p) => p.x.toFixed(2) + " " + p.y.toFixed(2)).join("L");
 const line = (pts, attrs, g) => svgEl("path", { d: dOf(pts), fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round", ...attrs }, g);
-// One line in the podi chosen in Themes: grain and sparkle for arisi podi, loose grains either
+// One line in the podi chosen here (or in Themes): grain and sparkle for arisi podi, loose grains either
 // side for fine podi, a soft halo for podi, a red-ochre edge for semman, and so on.
-const MED = { rangoli: "arisi" }[MEDIUM.id] || MEDIUM.id;
+let medium = MEDIUM, MED = "";
+const useMedium = (m) => { medium = m; MED = { rangoli: "arisi" }[m.id] || m.id; };
+useMedium(MEDIUM);
 const MEDS = { colour: ["grain", 1.1], arisi: ["grain", 1], podi: ["fine", 0.85], fine: [null, 1], maavu: ["wet", 1.35], chalk: ["chalk", 1.05], marker: [null, 0.82], semman: ["grain", 1] };
 const podi = (d, g, colour = FLOUR, extra = {}) => {
   const [filter, k] = MEDS[MED] || MEDS.arisi, sw = STROKE * k;
@@ -230,7 +233,7 @@ const kolam = (st, g, attrs = {}, colours = false) => {
   ds.forEach((d, i) => {
     // Guides (the dashed right path) stay plain; the kolam itself is drawn in podi.
     if (attrs.stroke) svgEl("path", { d, fill: "none", "stroke-width": STROKE, "stroke-linecap": "round", "stroke-linejoin": "round", ...attrs }, gg);
-    else podi(d, gg, colours && ds.length > 1 ? LOOPS[i % LOOPS.length] : FLOUR, attrs);
+    else podi(d, gg, colours && ds.length > 1 ? LOOPS[i % LOOPS.length] : S.line || FLOUR, attrs);
   });
   return gg;
 };
@@ -325,7 +328,10 @@ function draw() {
   if (S.dots.length) { const xs = S.dots.map((d) => d.x), ys = S.dots.map((d) => d.y), r = $("#colour"); r.setAttribute("x1", Math.min(...xs) - 1); r.setAttribute("y1", Math.max(...ys) + 1); r.setAttribute("x2", Math.max(...xs) + 1); r.setAttribute("y2", Math.min(...ys) - 1); }
   drawDots();
   board.setAttribute("class", S.tool);
-  $("#colours").hidden = S.tool !== "fill";
+  // The bowls colour the spaces with Fill, and the line itself with Pen and Loops.
+  const forLine = S.tool === "pen" || S.tool === "loops";
+  $("#colours").hidden = !(S.tool === "fill" || forLine);
+  if (forLine !== colourRowForLine) drawColours();
   const n = S.dots.length;
   const sym = symmetries();
   // Guides, in any tool.
@@ -540,37 +546,70 @@ board.addEventListener("pointerup", lift);
 board.addEventListener("pointercancel", lift);
 
 // ---- The colour row (Fill) ---------------------------------------------------------------
+let colourRowForLine = false;
 function drawColours() {
   const row = $("#colours");
   row.replaceChildren();
+  const forLine = (colourRowForLine = S.tool === "pen" || S.tool === "loops");
+  row.setAttribute("aria-label", forLine ? "Colour of the line" : "Colour powder for the spaces");
+  const now = forLine ? S.line : S.colour;
+  const choose = (c) => { if (forLine) { S.line = c; render(); } else S.colour = c; keep(); drawColours(); };
   const swatch = (c, name, cls = "") => {
     const b = document.createElement("button");
     b.className = "dab " + cls;
     b.style.setProperty("--c", c);
     b.title = name;
     b.setAttribute("aria-label", name);
-    b.setAttribute("aria-pressed", String(S.colour === c));
-    b.addEventListener("click", () => { S.colour = c; keep(); drawColours(); });
+    b.setAttribute("aria-pressed", String(now === c));
+    b.addEventListener("click", () => choose(c));
     row.append(b);
     return b;
   };
   for (const [c, name] of POWDERS) swatch(c, name);
   S.mine.forEach((c, i) => {
     const b = swatch(c, "Your colour " + (i + 1) + ". Right-click or hold to take it out", "mine");
-    const out = (e) => { e.preventDefault(); S.mine.splice(i, 1); if (S.colour === c) S.colour = POWDERS[2][0]; keep(); drawColours(); };
+    const out = (e) => { e.preventDefault(); S.mine.splice(i, 1); if (S.colour === c) S.colour = POWDERS[2][0]; if (S.line === c) { S.line = null; render(); } keep(); drawColours(); };
     b.addEventListener("contextmenu", out);
   });
   // Your own: any colour, kept on this device.
   const add = document.createElement("label");
   add.className = "dab add";
   add.title = "Add your own colour";
-  add.innerHTML = `<input type="color" value="${S.colour === "none" ? "#e0457b" : S.colour}" aria-label="Add your own colour">`;
-  add.querySelector("input").addEventListener("change", (e) => { const c = e.target.value; if (!S.mine.includes(c) && !POWDERS.some(([p]) => p === c)) S.mine.push(c); S.mine = S.mine.slice(-12); S.colour = c; keep(); drawColours(); });
+  add.innerHTML = `<input type="color" value="${!now || now === "none" ? "#e0457b" : now}" aria-label="Add your own colour">`;
+  add.querySelector("input").addEventListener("change", (e) => { const c = e.target.value; if (!S.mine.includes(c) && !POWDERS.some(([p]) => p === c)) S.mine.push(c); S.mine = S.mine.slice(-12); choose(c); });
   row.append(add);
-  const none = swatch("none", "Rub out colour: empties a space", "none");
-  none.setAttribute("aria-pressed", String(S.colour === "none"));
+  if (forLine) {
+    // Back to the podi's own colour: flour white, or the colours of colour podi.
+    const own = document.createElement("button");
+    own.className = "dab own";
+    own.style.setProperty("--c", FLOUR);
+    own.title = own.ariaLabel = `${medium.name}, its own colour`;
+    own.setAttribute("aria-pressed", String(!S.line));
+    own.addEventListener("click", () => { S.line = null; keep(); render(); drawColours(); });
+    row.prepend(own);
+  } else {
+    const none = swatch("none", "Rub out colour: empties a space", "none");
+    none.setAttribute("aria-pressed", String(S.colour === "none"));
+  }
 }
 drawColours();
+
+// Drawn in: every podi, chosen here and kept for the whole site.
+for (const m of MEDIA) {
+  const b = document.createElement("button");
+  b.dataset.med = m.id;
+  b.setAttribute("role", "menuitemradio");
+  b.textContent = m.name;
+  b.title = m.note;
+  b.addEventListener("click", () => {
+    useMedium(m); setMedium(m);
+    S.line = null; keep();
+    syncMenus(); drawColours(); render();
+    say(m.id === "rangoli" ? "Rangoli: fill the spaces with colour, the line stays white over it." : m.note + ".");
+  });
+  $("#media").append(b);
+}
+syncMenus();
 
 $("#complete").addEventListener("click", () => {
   // Go round every dot not yet drawn round: each gets its whole loop.
@@ -614,12 +653,14 @@ $("#share").addEventListener("click", async () => {
 });
 
 // ---- Menus ----------------------------------------------------------------------------
-const menus = [["#start-btn", "#start-menu"], ["#opt-btn", "#opt-menu"], ["#help-btn", "#help-menu"]];
+const menus = [["#med-btn", "#med-menu"], ["#start-btn", "#start-menu"], ["#opt-btn", "#opt-menu"], ["#help-btn", "#help-menu"]];
 function closeMenus(except) { for (const [b, m] of menus) if (m !== except) { $(m).hidden = true; $(b).setAttribute("aria-expanded", "false"); } }
 for (const [b, m] of menus) $(b).addEventListener("click", (e) => { e.stopPropagation(); document.documentElement.style.setProperty("--above", innerHeight - $(".tools").getBoundingClientRect().top + 8 + "px"); const open = $(m).hidden; closeMenus(m); $(m).hidden = !open; $(b).setAttribute("aria-expanded", String(open)); });
 document.addEventListener("click", (e) => { if (!e.target.closest(".pick")) closeMenus(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenus(); });
 function syncMenus() {
+  for (const b of $$("[data-med]")) b.setAttribute("aria-checked", b.dataset.med === medium.id);
+  $("#med-btn").textContent = medium.name;
   $('[data-opt="snap"]').setAttribute("aria-checked", S.snap);
   $('[data-opt="mirrorTies"]').setAttribute("aria-checked", S.mirrorTies);
   for (const b of $$("[data-mirror]")) b.setAttribute("aria-checked", b.dataset.mirror === S.mirror);
@@ -671,11 +712,11 @@ function link() {
   let b = 1n;
   for (const v of stateNow()) b = (b << 1n) | BigInt(v);
   const fills = S.fills.map((f) => `${f.x}_${f.y}_${f.c.slice(1)}`).join(",");
-  return "d=" + dots + "~" + b.toString(16) + (fills ? ";f=" + fills : "");
+  return "d=" + dots + "~" + b.toString(16) + (fills ? ";f=" + fills : "") + (S.line ? ";l=" + S.line.slice(1) : "") + ";m=" + medium.id;
 }
 function keepLink() { if (lesson) return history.replaceState(null, "", "#learn-" + lesson.n); const h = link(); history.replaceState(null, "", h ? "#" + h : location.pathname + location.search); }
 function fromLink() {
-  const m = /^#d=([-\d.,]+)(?:~([0-9a-f]+))?(?:;f=([-\d._,0-9a-f]+))?$/i.exec(location.hash);
+  const m = /^#d=([-\d.,]+)(?:~([0-9a-f]+))?(?:;f=([-\d._,0-9a-f]+))?(?:;l=([0-9a-f]{6}))?(?:;m=([a-z]+))?$/i.exec(location.hash);
   if (!m) return;
   S.dots = m[1].split(",").map((s) => { const [u, v] = s.split(".").map(Number); return { x: 2 * u, y: 2 * v }; }).filter((d) => Number.isFinite(d.x) && Number.isFinite(d.y));
   if (!S.dots.length) return;
@@ -684,6 +725,10 @@ function fromLink() {
     const bits = BigInt("0x" + m[2]).toString(2).slice(1);
     if (bits.length === S.grid.internal.length) { adopt(Uint8Array.from(bits, Number)); S.tool = "pen"; }
   }
+  // A shared link shows the line as it was made, without changing your own podi.
+  if (m[4]) S.line = "#" + m[4].toLowerCase();
+  const med = MEDIA.find((x) => x.id === m[5]);
+  if (med) useMedium(med);
   if (m[3]) S.fills = m[3].split(",").map((s) => { const [x, y, c] = s.split("_"); return { x: +x, y: +y, c: "#" + c }; }).filter((f) => Number.isFinite(f.x) && /^#[0-9a-f]{6}$/i.test(f.c));
 }
 

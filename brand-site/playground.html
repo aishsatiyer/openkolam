@@ -48,6 +48,8 @@ main{position:relative;min-height:0;display:flex;flex-direction:column}
 .colours .add::before{content:"+";color:var(--flour);font-size:18px;line-height:1}
 .colours .add::after,.colours .none::after{content:none}
 .colours .add input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.colours .own{background:none;box-shadow:inset 0 0 0 8px var(--c);border:1.5px solid color-mix(in srgb,var(--flour) 55%,transparent)}
+.colours .own::after{content:none}
 .colours .none{background:none;box-shadow:none;border:1.5px solid color-mix(in srgb,var(--flour) 55%,transparent)}
 .colours .none::before{content:"";position:absolute;left:50%;top:3px;bottom:3px;width:1.5px;background:var(--flour);transform:rotate(45deg);opacity:.7}
 .caption{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 10px;margin:4px 16px 10px;min-height:1.6em;font-size:15px;color:var(--soft);text-align:center}
@@ -66,6 +68,7 @@ main{position:relative;min-height:0;display:flex;flex-direction:column}
 .menu button,.menu a{background:none;border:0;font:inherit;font-size:15px;text-align:left;padding:9px 18px 9px 32px;color:var(--soft);cursor:pointer;text-decoration:none;white-space:nowrap}
 .menu button:hover,.menu a:hover,.menu button[aria-checked=true]{color:var(--flour)}
 .menu button[aria-checked=true]::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin:0 9px 2px -14px}
+#media{display:flex;flex-direction:column}
 .menu .rows{display:flex;gap:8px;padding:6px 18px}
 .menu input{flex:1;min-width:0;font:15px "JetBrains Mono",monospace;background:none;border:0;border-bottom:1.5px solid var(--rule);color:var(--flour);padding:4px 2px}
 .menu input:focus{outline:none;border-bottom-color:var(--flour)}
@@ -127,6 +130,11 @@ main{position:relative;min-height:0;display:flex;flex-direction:column}
   <span class="group"><button class="pill" id="undo">Undo</button><button class="pill" id="clear">Clear</button></span>
   <span class="sep" aria-hidden="true"></span>
   <span class="group">
+    <span class="pick"><button class="pill" id="med-btn" aria-haspopup="true" aria-expanded="false" title="Drawn in">Arisi podi</button>
+      <span class="menu" id="med-menu" hidden>
+        <span class="h">Drawn in</span>
+        <span id="media"></span>
+      </span></span>
     <span class="pick"><button class="pill" id="start-btn" aria-haspopup="true" aria-expanded="false">Start from</button>
       <span class="menu" id="start-menu" hidden>
         <span class="h">Dots set out for you</span>
