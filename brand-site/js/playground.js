@@ -71,7 +71,7 @@ const defs = svgEl("defs", {}, board);
 // Where the line has been drawn: the clean kolam shows only inside this.
 const seen = svgEl("mask", { id: "seen", maskUnits: "userSpaceOnUse", x: -500, y: -500, width: 1000, height: 1000 }, defs);
 const L = {};
-for (const k of ["fill", "guide", "ghost", "path", "kolam", "ties", "ink", "marks", "dots"]) L[k] = svgEl("g", { class: k }, board);
+for (const k of ["fill", "guide", "ghost", "path", "kolam", "ties", "ink", "live", "marks", "dots"]) L[k] = svgEl("g", { class: k }, board);
 L.kolam.setAttribute("mask", "url(#seen)");
 let U = { x: 4, y: 4 }; // how many steps from the middle fit each way
 let span = 0; // a kolam opened from the library may need more room than the usual floor
@@ -107,10 +107,11 @@ const S = {
   grid: null, off: { x: 0, y: 0 }, key: "", sym: null, undo: [],
   snap: saved.snap ?? true, mirror: saved.mirror || "none", mirrorTies: !!saved.mirrorTies,
   help: { mistakes: false, path: false, spacing: false, symmetry: false, colours: false, join: false, ...(saved.help || {}) },
+  hand: !!saved.hand, // keep the line as the hand drew it, instead of settling into the neat one
   line: /^#[0-9a-f]{6}$/i.test(saved.line) ? saved.line : null, // the line's own colour; null: the podi's
   colour: saved.colour || POWDERS[2][0], mine: Array.isArray(saved.mine) ? saved.mine.filter((c) => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 12) : [],
 };
-const keep = () => { try { localStorage.setItem(SAVE, JSON.stringify({ snap: S.snap, mirror: S.mirror, mirrorTies: S.mirrorTies, help: S.help, colour: S.colour, line: S.line, mine: S.mine })); } catch {} };
+const keep = () => { try { localStorage.setItem(SAVE, JSON.stringify({ snap: S.snap, mirror: S.mirror, mirrorTies: S.mirrorTies, help: S.help, colour: S.colour, line: S.line, hand: S.hand, mine: S.mine })); } catch {} };
 const snapshot = () => ({ dots: S.dots.map((d) => ({ x: d.x, y: d.y })), ink: S.ink.map((s) => s.map((p) => ({ ...p }))), whole: [...S.whole], flips: [...S.flips], fills: S.fills.map((f) => ({ ...f })) });
 const remember = () => { S.undo.push(snapshot()); if (S.undo.length > 100) S.undo.shift(); };
 const restore = (u) => { S.dots = u.dots; S.ink = u.ink; S.whole = new Set(u.whole); S.flips = new Map(u.flips); S.fills = u.fills; ensureGrid(); };
@@ -208,6 +209,14 @@ function adopt(st) {
 // ---- Drawing --------------------------------------------------------------------------
 const ring = (p, color = HI, r = 0.45, cls = "") => svgEl("circle", { cx: p.x, cy: p.y, r, fill: "none", stroke: color, "stroke-width": 0.08, class: cls }, L.marks);
 const dOf = (pts) => "M" + pts.map((p) => p.x.toFixed(2) + " " + p.y.toFixed(2)).join("L");
+/** A hand stroke as a smooth path: each point a control, the line through the midpoints. */
+const smooth = (pts) => {
+  if (pts.length < 3) return dOf(pts.length === 1 ? [pts[0], { x: pts[0].x + 0.01, y: pts[0].y }] : pts);
+  let d = `M${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
+  for (let i = 1; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; d += `Q${a.x.toFixed(2)} ${a.y.toFixed(2)} ${((a.x + b.x) / 2).toFixed(2)} ${((a.y + b.y) / 2).toFixed(2)}`; }
+  const z = pts.at(-1);
+  return d + `L${z.x.toFixed(2)} ${z.y.toFixed(2)}`;
+};
 const line = (pts, attrs, g) => svgEl("path", { d: dOf(pts), fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round", ...attrs }, g);
 // One line in the podi chosen here (or in Themes): grain and sparkle for arisi podi, loose grains either
 // side for fine podi, a soft halo for podi, a red-ochre edge for semman, and so on.
@@ -240,7 +249,7 @@ const kolam = (st, g, attrs = {}, colours = false) => {
 /** What shows of the clean line: a band either side of every pen stroke, and every whole loop. */
 function drawSeen() {
   seen.replaceChildren();
-  for (const s of S.ink) {
+  if (!S.hand) for (const s of S.ink) {
     if (s.length > 1) svgEl("path", { d: dOf(s), fill: "none", stroke: "#fff", "stroke-width": 2 * REACH, "stroke-linecap": "round", "stroke-linejoin": "round" }, seen);
     else svgEl("circle", { cx: s[0].x, cy: s[0].y, r: REACH, fill: "#fff" }, seen);
   }
@@ -322,6 +331,7 @@ function drawFills(st) {
 
 // ---- Render -----------------------------------------------------------------------------
 let drawing = null; // the pen stroke being drawn
+let live = null; // its podi line, drawn as the finger moves
 function render() { draw(); if (lesson) lessonCheck(); }
 function draw() {
   for (const k of ["fill", "guide", "path", "kolam", "ties", "ink", "marks"]) L[k].replaceChildren();
@@ -359,7 +369,7 @@ function draw() {
   drawSeen();
   drawFills(st);
   kolam(st, L.kolam, S.tool === "pulli" ? { opacity: 0.5 } : {}, S.help.colours);
-  if (drawing) line(drawing, { stroke: FLOUR, "stroke-width": 0.08, opacity: 0.35 }, L.ink);
+  if (S.hand) for (const s of S.ink) if (s !== drawing) podi(smooth(s), L.ink, S.line || FLOUR);
   if (S.tool === "loops") for (const e of S.grid.internal) {
     // Where two drawn loops sit side by side without crossing, a short mark: drag across it to cross.
     const [a, b] = gapEnds(e);
@@ -408,7 +418,11 @@ const soon = () => { if (!queued) queued = requestAnimationFrame(() => { queued 
 function drawDots() {
   L.dots.replaceChildren();
   for (const d of S.dots) {
-    const c = svgEl("circle", { cx: d.x, cy: d.y, r: 0.2, fill: FLOUR }, L.dots);
+    // Pressed from the fingertips: each a touch different in size.
+    const r = 0.2 * (0.9 + 0.2 * (((Math.sin(d.x * 12.9898 + d.y * 78.233) * 43758.5453) % 1 + 1) % 1));
+    const c = svgEl("circle", { cx: d.x, cy: d.y, r, fill: FLOUR, filter: "url(#grain)" }, L.dots);
+    if (d.born && !d.from && !reduced) c.animate([{ r: r * 1.8, opacity: 0.4 }, { r, opacity: 1 }], { duration: 240, easing: "cubic-bezier(.3,.7,.4,1)" });
+    d.born = false;
     if (d.from && !reduced) {
       c.style.transform = `translate(${d.from.x - d.x}px, ${d.from.y - d.y}px)`;
       requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transition = "transform .38s cubic-bezier(.3,.7,.4,1)"; c.style.transform = "none"; }));
@@ -447,25 +461,73 @@ function setGap(e, v) {
   }
 }
 const tools = {
-  pulli: {
-    down(p) {
-      if (!onFloor(p)) return;
-      remember();
-      const hit = dotNear(p);
-      if (hit) {
-        const gone = [hit, ...mirrorsOf(hit).map((q) => dotNear(q, 0.4)).filter(Boolean)];
-        S.dots = S.dots.filter((d) => !gone.includes(d));
-      } else {
-        const q = S.snap ? snapPt(p) : p;
-        for (const r of [q, ...mirrorsOf(q)]) if (onFloor(r) && !S.dots.some((d) => dist(d, r) < (S.snap ? 0.01 : 0.6))) S.dots.push({ x: r.x, y: r.y, from: S.snap && r === q ? p : null });
-      }
-      render();
-    },
-  },
+  pulli: (() => {
+    // Tap the floor: a pulli. Keep the finger down and sweep: a row of them, a step apart.
+    // Press a pulli and drag: it moves. Tap a pulli: it goes.
+    let held = null, moved = false, start = null, last = null;
+    const put = (p, slide) => {
+      const q = S.snap ? snapPt(p) : p;
+      let added = false;
+      for (const r of [q, ...mirrorsOf(q)]) if (onFloor(r) && !S.dots.some((d) => dist(d, r) < (S.snap ? 0.01 : 1.2))) { S.dots.push({ x: r.x, y: r.y, from: slide && S.snap && r === q ? p : null, born: true }); added = true; }
+      if (added) last = q;
+      return added;
+    };
+    return {
+      down(p) {
+        if (!onFloor(p)) return;
+        remember();
+        held = dotNear(p); moved = false; start = p; last = null;
+        if (!held && put(p, true)) render();
+      },
+      move(p) {
+        if (!start) return;
+        if (held) {
+          if (!moved && dist(p, start) < 0.25) return;
+          moved = true;
+          held.x = p.x; held.y = p.y;
+          drawDots();
+          return;
+        }
+        // A sweep: a pulli wherever the finger has come a step from the last one.
+        if (onFloor(p) && (!last || dist(p, last) >= 1.7) && put(p, false)) render();
+      },
+      up() {
+        if (held) {
+          if (!moved) {
+            const gone = [held, ...mirrorsOf(held).map((q) => dotNear(q, 0.4)).filter(Boolean)];
+            S.dots = S.dots.filter((d) => !gone.includes(d));
+          } else {
+            const q = S.snap ? snapPt(held) : { x: held.x, y: held.y };
+            // Dropped on another pulli or off the floor: it goes back.
+            if (!onFloor(q) || S.dots.some((d) => d !== held && dist(d, q) < (S.snap ? 0.01 : 1.2))) { restore(S.undo.pop()); render(); held = start = null; return; }
+            held.from = { x: held.x, y: held.y }; held.x = q.x; held.y = q.y;
+          }
+          render();
+        }
+        held = start = last = null;
+      },
+    };
+  })(),
   pen: {
-    down(p) { remember(); drawing = [p]; S.ink.push(drawing); soon(); },
-    move(p) { if (!drawing || dist(p, drawing.at(-1)) < 0.08) return; drawing.push(p); soon(); },
-    up() { drawing = null; render(); },
+    // Your own line, in the podi, follows the finger; nothing else is redrawn while you draw.
+    down(p) { remember(); drawing = [p]; S.ink.push(drawing); live = podi(smooth(drawing), L.live, S.line || FLOUR); },
+    move(p) {
+      if (!drawing || dist(p, drawing.at(-1)) < 0.06) return;
+      drawing.push(p);
+      const d = smooth(drawing);
+      for (const el of live.children) el.setAttribute("d", d);
+    },
+    up() {
+      drawing = null;
+      render();
+      // Then it settles: the hand line fades as the neat one shows under it.
+      const g = live; live = null;
+      if (!g) return;
+      if (S.hand || reduced) return g.remove();
+      g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: "ease-out", fill: "forwards" });
+      setTimeout(() => g.remove(), 440);
+      for (const el of L.kolam.children) el.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
+    },
   },
   loops: (() => {
     let from = null, tap = false;
@@ -663,6 +725,7 @@ function syncMenus() {
   $("#med-btn").textContent = medium.name;
   $('[data-opt="snap"]').setAttribute("aria-checked", S.snap);
   $('[data-opt="mirrorTies"]').setAttribute("aria-checked", S.mirrorTies);
+  $('[data-opt="hand"]').setAttribute("aria-checked", S.hand);
   for (const b of $$("[data-mirror]")) b.setAttribute("aria-checked", b.dataset.mirror === S.mirror);
   for (const b of $$("[data-help]")) b.setAttribute("aria-checked", !!S.help[b.dataset.help]);
   const on = Object.values(S.help).filter(Boolean).length;
