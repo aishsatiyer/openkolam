@@ -123,7 +123,7 @@ const S = {
   grid: null, off: { x: 0, y: 0 }, key: "", sym: null, undo: [],
   snap: saved.snap ?? true, mirror: saved.mirror || "none", mirrorTies: !!saved.mirrorTies,
   help: { mistakes: false, path: false, spacing: false, symmetry: false, colours: false, join: false, ...(saved.help || {}) },
-  hand: !!saved.hand, // keep the line as the hand drew it, instead of settling into the neat one
+  hand: true, // the pen keeps the line as the hand drew it; Neaten makes it the neat one
   line: /^#[0-9a-f]{6}$/i.test(saved.line) ? saved.line : null, // the line's own colour; null: the podi's
   colour: saved.colour || POWDERS[2][0], mine: Array.isArray(saved.mine) ? saved.mine.filter((c) => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 12) : [],
 };
@@ -226,7 +226,14 @@ function adopt(st) {
 const ring = (p, color = HI, r = 0.45, cls = "") => svgEl("circle", { cx: p.x, cy: p.y, r, fill: "none", stroke: color, "stroke-width": 0.08, class: cls }, L.marks);
 const dOf = (pts) => "M" + pts.map((p) => p.x.toFixed(2) + " " + p.y.toFixed(2)).join("L");
 /** A hand stroke as a smooth path: each point a control, the line through the midpoints. */
-const smooth = (pts) => {
+const soften = (pts, k = 2) => pts.map((p, i) => {
+  if (i === 0 || i === pts.length - 1) return p;
+  let x = 0, y = 0, n = 0;
+  for (let j = Math.max(0, i - k); j <= Math.min(pts.length - 1, i + k); j++) { x += pts[j].x; y += pts[j].y; n++; }
+  return { x: x / n, y: y / n };
+});
+const smooth = (raw) => {
+  const pts = raw.length > 4 ? soften(raw) : raw;
   if (pts.length < 3) return dOf(pts.length === 1 ? [pts[0], { x: pts[0].x + 0.01, y: pts[0].y }] : pts);
   let d = `M${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
   for (let i = 1; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; d += `Q${a.x.toFixed(2)} ${a.y.toFixed(2)} ${((a.x + b.x) / 2).toFixed(2)} ${((a.y + b.y) / 2).toFixed(2)}`; }
@@ -303,11 +310,19 @@ function linePicture(st) {
   const m = new OffscreenCanvas(W, H), mc = m.getContext("2d");
   mc.setTransform(PX, 0, 0, PX, -x0 * PX, -y0 * PX);
   mc.lineCap = mc.lineJoin = "round"; mc.lineWidth = 2 * REACH; mc.strokeStyle = mc.fillStyle = "#000";
-  for (const s of S.ink) { if (s.length > 1) mc.stroke(new Path2D(dOf(s))); else { mc.beginPath(); mc.arc(s[0].x, s[0].y, REACH, 0, 7); mc.fill(); } }
+  if (!S.hand) for (const s of S.ink) { if (s.length > 1) mc.stroke(new Path2D(dOf(s))); else { mc.beginPath(); mc.arc(s[0].x, s[0].y, REACH, 0, 7); mc.fill(); } }
   for (const k of S.whole) { const [x, y] = k.split(",").map(Number); mc.beginPath(); mc.arc(x, y, 1.3, 0, 7); mc.fill(); }
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.globalCompositeOperation = "destination-in";
   c.drawImage(m, 0, 0);
+  // The pen's own line, as drawn: the spaces it closes are the spaces that fill.
+  if (S.hand) {
+    c.globalCompositeOperation = "source-over";
+    c.setTransform(PX, 0, 0, PX, -x0 * PX, -y0 * PX);
+    c.lineWidth = 0.26; c.lineCap = c.lineJoin = "round"; c.strokeStyle = "#000";
+    for (const s of S.ink) if (s.length > 1) c.stroke(new Path2D(smooth(s)));
+    c.setTransform(1, 0, 0, 1, 0, 0);
+  }
   return { a: c.getImageData(0, 0, W, H).data, W, H, x0, y0 };
 }
 /** The space round a point, as pixel indices; null if the line does not close it. */
@@ -358,9 +373,7 @@ function draw() {
   drawDots();
   board.setAttribute("class", S.tool);
   // The bowls colour the spaces with Fill, and the line itself with Pen and Loops.
-  const forLine = S.tool === "pen" || S.tool === "loops";
-  $("#colours").hidden = !(S.tool === "fill" || forLine);
-  if (forLine !== colourRowForLine) drawColours();
+  $("#col-pick").hidden = S.tool !== "fill";
   const n = S.dots.length;
   const sym = symmetries();
   // Guides, in any tool.
@@ -419,11 +432,12 @@ function draw() {
   if (S.help.join && t.count > 1 && !left.length) { const e = joinGap(st); if (e) { const [a, b] = gapEnds(e); ring({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, HI, 0.55, "pulse"); } }
   const started = S.ink.length || S.whole.size;
   $("#complete").hidden = !started || !left.length || S.tool === "pulli";
+  $("#neaten").hidden = !S.ink.length || S.tool === "pulli";
   status([plural(n, "pulli", "pulli"), symWords, !started ? "" : left.length ? `${plural(left.length, "dot")} still to go round` : t.count === 1 ? "one line" : plural(t.count, "line"), S.fills.length ? plural(S.fills.length, "colour fill") : ""].filter(Boolean).join(", "));
   if (S.tool === "pulli") return say(started ? "" : "Tap to add or take away a dot. Then Pen to draw round them, or Loops to build the line."), keepLink();
   if (S.tool === "fill") return say(started ? "Tap a closed space to fill it. The same space again changes its colour." : "Draw the line first, then fill the spaces it closes."), keepLink();
   if (S.tool === "erase") return say("Drag over the line, a loop or a colour to rub it out."), keepLink();
-  if (!started) say(S.tool === "pen" ? "Draw round the dots. Never through a dot; pass between two dots to cross there." : "Press a dot and pull: the loop stretches over the next dots and wraps them. Tap a dot for a loop of its own.");
+  if (!started) say(S.tool === "pen" ? "Draw round the dots: your line stays as you draw it. Never through a dot; pass between two dots to cross there. Neaten makes it exact." : "Press a dot and pull: the loop stretches over the next dots and wraps them. Tap a dot for a loop of its own.");
   else if (S.help.mistakes && (through.size || wander || left.length)) say([through.size && "Red: the line went through a dot; go round it.", left.length && `${plural(left.length, "dot")} not gone round yet, ringed in red.`, wander && "Red: the line wandered off, away from the dots."].filter(Boolean).join(" "), "warn");
   else if (!left.length && t.count === 1) say("One line round every dot: a kolam. Fill it with colour, or share it.", "good");
   else if (fix && fix.count === 1) say(`The dashed line is the nearest way to make it one line. <button id="use-fix">Use it</button>`);
@@ -541,7 +555,7 @@ const tools = {
     // Your own line, in the podi, follows the finger; nothing else is redrawn while you draw.
     down(p) { remember(); drawing = [p]; S.ink.push(drawing); live = podi(smooth(drawing), L.live, S.line || FLOUR); },
     move(p) {
-      if (!drawing || dist(p, drawing.at(-1)) < 0.06) return;
+      if (!drawing || dist(p, drawing.at(-1)) < 0.04) return;
       drawing.push(p);
       const d = smooth(drawing);
       for (const el of live.children) el.setAttribute("d", d);
@@ -676,58 +690,47 @@ const tools = {
 };
 let pointer = null;
 board.addEventListener("pointerdown", (e) => { closeMenus(); pointer = e.pointerId; try { board.setPointerCapture(e.pointerId); } catch {} tools[S.tool].down?.(toBoard(e)); });
-board.addEventListener("pointermove", (e) => { if (pointer === e.pointerId) tools[S.tool].move?.(toBoard(e)); else if (pointer == null && e.pointerType === "mouse") aimAt(toBoard(e)); });
+board.addEventListener("pointermove", (e) => { if (pointer === e.pointerId) { const all = S.tool === "pen" && e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const c of all.length ? all : [e]) tools[S.tool].move?.(toBoard(c)); } else if (pointer == null && e.pointerType === "mouse") aimAt(toBoard(e)); });
 board.addEventListener("pointerleave", () => { if (pointer == null) aimAt(null); });
 const lift = (e) => { if (pointer !== e.pointerId) return; pointer = null; tools[S.tool].up?.(); };
 board.addEventListener("pointerup", lift);
 board.addEventListener("pointercancel", lift);
 
 // ---- The colour row (Fill) ---------------------------------------------------------------
-let colourRowForLine = false;
+// The powder colour for Fill: a menu in the toolbar, named colours with a small swatch each.
 function drawColours() {
-  const row = $("#colours");
-  row.replaceChildren();
-  const forLine = (colourRowForLine = S.tool === "pen" || S.tool === "loops");
-  row.setAttribute("aria-label", forLine ? "Colour of the line" : "Colour powder for the spaces");
-  const now = forLine ? S.line : S.colour;
-  const choose = (c) => { if (forLine) { S.line = c; render(); } else S.colour = c; keep(); drawColours(); };
-  const swatch = (c, name, cls = "") => {
+  const menu = $("#col-menu");
+  menu.replaceChildren();
+  const name = (c) => c === "none" ? "No colour" : (POWDERS.find(([p]) => p === c) || [c, "Your colour"])[1];
+  $("#col-btn").innerHTML = `<span class="sw" style="--c:${S.colour === "none" ? "transparent" : S.colour}"></span>${name(S.colour)}`;
+  const choose = (c) => { S.colour = c; keep(); drawColours(); closeMenus(); };
+  const item = (c, label, title = "") => {
     const b = document.createElement("button");
-    b.className = "dab " + cls;
-    b.style.setProperty("--c", c);
-    b.title = name;
-    b.setAttribute("aria-label", name);
-    b.setAttribute("aria-pressed", String(now === c));
+    b.setAttribute("role", "menuitemradio");
+    b.setAttribute("aria-checked", String(S.colour === c));
+    b.innerHTML = `<span class="sw" style="--c:${c === "none" ? "transparent" : c}"></span>${label}`;
+    if (title) b.title = title;
     b.addEventListener("click", () => choose(c));
-    row.append(b);
+    menu.append(b);
     return b;
   };
-  for (const [c, name] of POWDERS) swatch(c, name);
-  S.mine.forEach((c, i) => {
-    const b = swatch(c, "Your colour " + (i + 1) + ". Right-click or hold to take it out", "mine");
-    const out = (e) => { e.preventDefault(); S.mine.splice(i, 1); if (S.colour === c) S.colour = POWDERS[2][0]; if (S.line === c) { S.line = null; render(); } keep(); drawColours(); };
-    b.addEventListener("contextmenu", out);
-  });
+  const head = (t) => { const h = document.createElement("span"); h.className = "h"; h.textContent = t; menu.append(h); };
+  head("Powder");
+  for (const [c, n] of POWDERS) item(c, n);
+  if (S.mine.length) {
+    head("Yours");
+    S.mine.forEach((c, i) => {
+      const b = item(c, c.toUpperCase(), "Right-click to take it out");
+      b.addEventListener("contextmenu", (e) => { e.preventDefault(); S.mine.splice(i, 1); if (S.colour === c) S.colour = POWDERS[2][0]; keep(); drawColours(); });
+    });
+  }
   // Your own: any colour, kept on this device.
   const add = document.createElement("label");
-  add.className = "dab add";
-  add.title = "Add your own colour";
-  add.innerHTML = `<input type="color" value="${!now || now === "none" ? "#e0457b" : now}" aria-label="Add your own colour">`;
+  add.className = "addc";
+  add.innerHTML = `Add a colour<input type="color" value="${S.colour === "none" ? "#e0457b" : S.colour}" aria-label="Add a colour">`;
   add.querySelector("input").addEventListener("change", (e) => { const c = e.target.value; if (!S.mine.includes(c) && !POWDERS.some(([p]) => p === c)) S.mine.push(c); S.mine = S.mine.slice(-12); choose(c); });
-  row.append(add);
-  if (forLine) {
-    // Back to the podi's own colour: flour white, or the colours of colour podi.
-    const own = document.createElement("button");
-    own.className = "dab own";
-    own.style.setProperty("--c", FLOUR);
-    own.title = own.ariaLabel = `${medium.name}, its own colour`;
-    own.setAttribute("aria-pressed", String(!S.line));
-    own.addEventListener("click", () => { S.line = null; keep(); render(); drawColours(); });
-    row.prepend(own);
-  } else {
-    const none = swatch("none", "Rub out colour: empties a space", "none");
-    none.setAttribute("aria-pressed", String(S.colour === "none"));
-  }
+  menu.append(add);
+  item("none", "No colour", "Empties a space");
 }
 drawColours();
 
@@ -748,6 +751,22 @@ for (const m of MEDIA) {
 }
 syncMenus();
 
+$("#neaten").addEventListener("click", () => {
+  // The line drawn so far becomes the neat one it stands for: the same crossings, true arcs.
+  remember();
+  const st = stateNow(), drawn = S.dots.filter((d) => covered(d));
+  for (const d of drawn) S.whole.add(pkey(snapPt(d)));
+  for (const e of S.grid.internal) { const [a, b] = gapEnds(e); if (covered(a) && covered(b)) S.flips.set(pkey(gapPos(e)), st[e.index]); }
+  const was = L.ink.cloneNode(true);
+  S.ink = [];
+  render();
+  if (!reduced) {
+    L.live.append(...was.childNodes);
+    for (const el of L.live.children) el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, easing: "ease-out", fill: "forwards" });
+    for (const el of L.kolam.children) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-out" });
+    setTimeout(() => L.live.replaceChildren(), 520);
+  }
+});
 $("#complete").addEventListener("click", () => {
   // Go round every dot not yet drawn round: each gets its whole loop.
   remember();
@@ -790,7 +809,7 @@ $("#share").addEventListener("click", async () => {
 });
 
 // ---- Menus ----------------------------------------------------------------------------
-const menus = [["#med-btn", "#med-menu"], ["#start-btn", "#start-menu"], ["#opt-btn", "#opt-menu"], ["#help-btn", "#help-menu"]];
+const menus = [["#col-btn", "#col-menu"], ["#med-btn", "#med-menu"], ["#start-btn", "#start-menu"], ["#opt-btn", "#opt-menu"], ["#help-btn", "#help-menu"]];
 function closeMenus(except) { for (const [b, m] of menus) if (m !== except) { $(m).hidden = true; $(b).setAttribute("aria-expanded", "false"); } }
 for (const [b, m] of menus) $(b).addEventListener("click", (e) => { e.stopPropagation(); document.documentElement.style.setProperty("--above", innerHeight - $(".tools").getBoundingClientRect().top + 8 + "px"); const open = $(m).hidden; closeMenus(m); $(m).hidden = !open; $(b).setAttribute("aria-expanded", String(open)); });
 document.addEventListener("click", (e) => { if (!e.target.closest(".pick")) closeMenus(); });
@@ -800,7 +819,6 @@ function syncMenus() {
   $("#med-btn").textContent = medium.name;
   $('[data-opt="snap"]').setAttribute("aria-checked", S.snap);
   $('[data-opt="mirrorTies"]').setAttribute("aria-checked", S.mirrorTies);
-  $('[data-opt="hand"]').setAttribute("aria-checked", S.hand);
   for (const b of $$("[data-mirror]")) b.setAttribute("aria-checked", b.dataset.mirror === S.mirror);
   for (const b of $$("[data-help]")) b.setAttribute("aria-checked", !!S.help[b.dataset.help]);
   const on = Object.values(S.help).filter(Boolean).length;
