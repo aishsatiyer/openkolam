@@ -1,5 +1,6 @@
 // SVG renderer + rice-flour animation for the mini engine.
 import { trace, pathD, flipOrbit } from "./kolam-engine.js";
+import { powderFilter, rangoliFill, RANGOLI_PALETTES } from "./powder.js";
 
 const NS = "http://www.w3.org/2000/svg";
 let uid = 0;
@@ -60,6 +61,7 @@ export class KolamView {
         el("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: String(disp), xChannelSelector: "R", yChannelSelector: "G", result: "d" }, sc);
         el("feComposite", { in: "d", in2: "g", operator: "in" }, sc);
       });
+      powderFilter(el, defs, `powder${this.id}`, 5 + (this.id % 7));
       const wet = el("filter", { id: `wet${this.id}`, x: "-10%", y: "-10%", width: "120%", height: "120%" }, defs);
       el("feTurbulence", { type: "fractalNoise", baseFrequency: "0.9", numOctaves: "1", seed: String(this.id + 3), result: "n" }, wet);
       el("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: "0.1", xChannelSelector: "R", yChannelSelector: "G" }, wet);
@@ -277,25 +279,16 @@ export class KolamView {
    *  Every cell takes the colour of its band, so the fill keeps every symmetry the kolam has.
    *  One palette per kolam, picked from its shape: marigold, peacock or lotus. */
   drawRangoli() {
-    const { grid, state } = this.model, g = this.fillG, cx = grid.W / 2, cy = grid.H / 2;
-    const PALETTES = [
-      ["#9e1b32", "#d6336c", "#ef6c1a", "#f59f00", "#ffd43b", "#ef6c1a", "#d6336c"],
-      ["#1c2f80", "#2b5fc9", "#1098ad", "#2b9a66", "#82c91e", "#2b9a66", "#1098ad"],
-      ["#5f1e6e", "#9c36b5", "#d6336c", "#f783ac", "#ffc9de", "#f783ac", "#d6336c"],
-    ];
+    const { grid, state } = this.model, o = this.opts;
     let h = grid.W * 17;
     for (let k = 0; k < state.length; k++) h = (Math.imul(h, 31) + (state[k] ? 7 : 1)) >>> 0;
-    const pal = PALETTES[h % PALETTES.length];
-    // Distance from the centre in rings: dot cells and the cells between them share bands.
-    const band = (x, y) => Math.floor((Math.abs(x - cx) + Math.abs(y - cy)) / 2);
-    const diamond = (x, y) => {
-      const fill = pal[Math.min(band(x, y), pal.length - 1)];
-      el("path", { d: `M${x} ${y - 1.02}L${x + 1.02} ${y}L${x} ${y + 1.02}L${x - 1.02} ${y}Z`, fill }, g);
-    };
-    for (const [x, y] of grid.dots) diamond(x, y);
-    const at = new Set(grid.dots.map(([x, y]) => x + "," + y));
-    for (let x = 2; x < grid.W; x += 2) for (let y = 2; y < grid.H; y += 2) if ([[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([a, b]) => at.has(x + a + "," + (y + b)))) diamond(x, y);
-    if (this.opts.texture !== false) g.setAttribute("filter", `url(#grain${this.id})`);
+    const t = this.model.loops ? { loops: this.model.loops } : trace(grid, state);
+    rangoliFill(el, this.fillG, {
+      dots: grid.dots, cx: grid.W / 2, cy: grid.H / 2,
+      loops: t.loops.map((l) => l.d || pathD(l.points, o.smooth === false ? "straight" : o.style)),
+      filter: o.texture !== false ? `powder${this.id}` : null, clipId: `inside${this.id}`,
+      pal: RANGOLI_PALETTES[h % RANGOLI_PALETTES.length],
+    });
   }
 
   /** Pour the flour: reveal every loop along its traced order. */

@@ -6,6 +6,7 @@
 // sits at (2u, 2v). The engine's grid (see createGrid with cells) is built from the dots as they are.
 import { createGrid, emptyState, trace, computeOrbits, flipOrbit, pathD } from "./kolam-engine.js";
 import { FLOUR, HI, LOOPS, THEME, MEDIUM, mountWordmark } from "./theme.js";
+import { powderFilter, rangoliFill, RANGOLI_PALETTES } from "./powder.js";
 
 mountWordmark();
 const $ = (s, r = document) => r.querySelector(s);
@@ -53,6 +54,7 @@ const defs = svgEl("defs", {}, board);
   svgEl("feColorMatrix", { in: "n", values: "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4.5 0 0 0 -1.7", result: "a" }, chalk);
   svgEl("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: "0.08", xChannelSelector: "R", yChannelSelector: "G", result: "d" }, chalk);
   svgEl("feComposite", { in: "d", in2: "a", operator: "in" }, chalk);
+  powderFilter(svgEl, defs, "powder");
   // Colour podi: rangoli colours running along the line, across the floor.
   const rainbow = svgEl("linearGradient", { id: "colour", gradientUnits: "userSpaceOnUse", x1: -12, y1: 12, x2: 12, y2: -12 }, defs);
   [["0", "#e8336f"], [".3", "#f2a516"], [".55", "#2fa35c"], [".8", "#2f6fd6"], ["1", "#9b3fd0"]].forEach(([offset, c]) => svgEl("stop", { offset, "stop-color": c }, rainbow));
@@ -183,20 +185,13 @@ const podi = (d, g, colour = FLOUR, extra = {}) => {
 };
 // Rangoli: once the line is a kolam, colour powder fills the spaces, in bands out from the middle,
 // as in the Studio: a diamond on every dot and on every square of four dots.
-const PALETTES = [
-  ["#9e1b32", "#d6336c", "#ef6c1a", "#f59f00", "#ffd43b", "#ef6c1a", "#d6336c"],
-  ["#1c2f80", "#2b5fc9", "#1098ad", "#2b9a66", "#82c91e", "#2b9a66", "#1098ad"],
-  ["#5f1e6e", "#9c36b5", "#d6336c", "#f783ac", "#ffc9de", "#f783ac", "#d6336c"],
-];
-function rangoli() {
+function rangoli(st) {
   if (MEDIUM.id !== "rangoli" || !S.dots.length) return;
   const cx = S.dots.reduce((a, d) => a + d.x, 0) / S.dots.length, cy = S.dots.reduce((a, d) => a + d.y, 0) / S.dots.length;
-  const pal = PALETTES[S.dots.length % PALETTES.length];
-  const g = svgEl("g", { filter: "url(#grain)" }, L.fill);
-  const diamond = (x, y) => svgEl("path", { d: `M${x} ${y - 1.02}L${x + 1.02} ${y}L${x} ${y + 1.02}L${x - 1.02} ${y}Z`, fill: pal[Math.min(Math.floor((Math.abs(x - cx) + Math.abs(y - cy)) / 2), pal.length - 1)] }, g);
-  const at = new Set(S.dots.map((d) => d.x + "," + d.y));
-  for (const d of S.dots) diamond(d.x, d.y);
-  for (const d of S.dots) if ([[2, 0], [0, 2], [2, 2]].every(([a, b]) => at.has(d.x + a + "," + (d.y + b)))) diamond(d.x + 1, d.y + 1);
+  rangoliFill(svgEl, L.fill, {
+    dots: S.dots.map((d) => [d.x, d.y]), cx, cy, loops: loopsOf(st), loopTransform: `translate(${S.off.x} ${S.off.y})`,
+    filter: "powder", clipId: "inside", pal: RANGOLI_PALETTES[S.dots.length % RANGOLI_PALETTES.length],
+  });
 }
 const dOf = (pts) => "M" + pts.map((p) => p.x.toFixed(2) + " " + p.y.toFixed(2)).join("L");
 const inkLine = (pts, extra) => podi(dOf(pts), L.ink, FLOUR, extra);
@@ -302,7 +297,7 @@ function drawLineTool(symWords) {
   }
   if (S.help.join && t.count > 1) { const e = joinGap(st); if (e) { const [a, b] = gapEnds(e); ring({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, HI, 0.55, "pulse"); } }
   status([plural(n, "pulli", "pulli"), symWords, t.count === 1 ? "one line" : `${plural(t.count, "line")} so far`].filter(Boolean).join(", "));
-  if (t.count === 1 && !through.size) rangoli();
+  if (t.count === 1 && !through.size) rangoli(st);
   if (t.count === 1 && !through.size) say(`One line round every dot: a kolam. <button id="tidy-now">Tidy it</button>`, "good");
   else if (S.help.mistakes && (through.size || left.length || wander)) say([through.size && "Red: the line went through a dot; go round it.", left.length && `${plural(left.length, "dot")} left out, ringed in red.`, wander && "Red: the line wandered off, away from the dots."].filter(Boolean).join(" "), "warn");
   else if (fix && fix.count === 1) say(`The dashed line is the nearest way to make it one line. <button id="use-fix">Use it</button>`);
@@ -322,7 +317,7 @@ function drawTieTool(symWords) {
   if (S.help.path && t.count > 1) { fix = oneLine(S.state); kolam(fix.state, L.path, { stroke: HI, "stroke-width": STROKE * 0.8, "stroke-dasharray": "0.35 0.25", opacity: 0.85 }); }
   if (S.help.join && t.count > 1) { const e = joinGap(S.state); if (e) { const [a, b] = gapEnds(e); ring({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, HI, 0.55, "pulse"); } }
   status([plural(S.dots.length, "pulli", "pulli"), symWords, t.count === 1 ? "one line" : plural(t.count, "line")].filter(Boolean).join(", "));
-  if (t.count === 1) { rangoli(); say("One line round every dot: a kolam.", "good"); }
+  if (t.count === 1) { rangoli(S.state); say("One line round every dot: a kolam.", "good"); }
   else if (fix && fix.count === 1) { say(`The dashed line is the nearest one-line kolam. <button id="use-fix">Use it</button>`); $("#use-fix").addEventListener("click", () => { remember(); S.state = fix.state; render(); }); }
   else say("Drag from a dot to the next to tie them: the line turns back there. Drag again to untie.");
 }
